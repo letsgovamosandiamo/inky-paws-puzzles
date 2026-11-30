@@ -1,0 +1,59 @@
+:root{color-scheme:light;--ink:#1e3530;--muted:#53655d;--line:#dce5dd;--canvas:#e4ebe3;--card:#fffefa;--brand:#235b47;--tint:#e1efe6;font-family:system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#f1f4ee;color:var(--ink)}
+button,input,select,textarea{font:inherit}
+button{border:1px solid #cddbd0;background:var(--card);color:var(--ink);border-radius:8px;padding:.5rem .65rem;cursor:pointer;line-height:1.25}
+button:hover{background:var(--tint)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #2d7f6b;outline-offset:2px}
+button[aria-pressed=true],button[aria-current=true]{background:var(--tint);border-color:#97baaa;color:#174d3b}
+button.primary{background:var(--brand);color:white;border-color:var(--brand)}
+button.primary:hover{background:#184936}
+.masthead{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:17px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+.brand{color:var(--brand);text-decoration:none;font-size:.83rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.masthead h1{font:700 clamp(1.45rem,3vw,2rem)/1.1 Georgia,serif;margin:.25rem 0 0}
+.workspace{display:grid;grid-template-columns:minmax(235px,282px) minmax(0,1fr) minmax(230px,270px);min-height:calc(100vh - 85px);gap:1px;background:var(--line)}
+.sidebar{min-width:0;background:var(--card);padding:14px}
+#sections{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);padding-bottom:12px}
+#sections button{font-size:.78rem;padding:.33rem .47rem}
+h2{font:700 1.25rem Georgia,serif;margin:12px 0}
+h3{font-size:.86rem;margin:14px 0 6px}
+.field{display:grid;gap:4px;margin:8px 0;font-size:.83rem;font-weight:600;min-width:0}
+.field input:not([type=color]),.field textarea,.sidebar select{width:100%;min-width:0;padding:7px;border:1px solid #cddbd0;border-radius:7px;background:white;color:var(--ink);font-weight:400}
+.field input[type=color]{border:1px solid #cddbd0;border-radius:5px;width:100%;background:white}
+.field textarea{resize:vertical}
+.check{display:flex;align-items:flex-start;gap:6px;font-size:.83rem;margin:9px 0}
+.check input{accent-color:var(--brand);margin:2px 0 0}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.sidebar .actions{margin:8px 0}.sidebar button{font-size:.78rem}
+.preview{min-width:0;background:var(--canvas);padding:14px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.toolbar label{font-size:.8rem;display:flex;align-items:center;gap:6px}
+.toolbar select{padding:.35rem;border-radius:7px;border:1px solid #cddbd0;background:var(--card)}
+#notice{min-height:1.45em;margin:10px 0;font-size:.82rem;color:var(--muted)}
+#viewport-frame{max-width:1120px;margin:auto;box-shadow:0 12px 28px #22362932;border-radius:14px}
+#viewport-frame[data-viewport=tablet]{max-width:768px}
+#viewport-frame[data-viewport=mobile]{max-width:390px}
+.layer-list{display:grid;gap:5px;margin-bottom:10px}
+.layer-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px}
+.layer-name{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#properties{margin-top:14px;border-top:1px solid var(--line)}
+.layer-properties{border:0;padding:0;margin:0;min-width:0}
+.dimension-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px}
+.help{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
+.card{border:1px solid var(--line);border-radius:10px;padding:9px;margin:10px 0}
+.card h3{margin-top:0}
+.font-sample,.decoded-test{overflow-wrap:anywhere;white-space:pre-wrap}
+audio{width:100%;max-width:100%}
+@media(max-width:1030px){
+  .workspace{grid-template-columns:minmax(205px,246px) minmax(0,1fr)}
+  .inspector{grid-column:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .workspace>.sidebar:first-child{grid-row:span 2}
+  #properties{margin-top:0;border:0}
+}
+@media(max-width:650px){
+  .masthead{align-items:flex-start;padding:12px}
+  .workspace{display:flex;flex-direction:column}
+  .preview{order:-1;padding:8px}
+  .inspector{display:block}
+}

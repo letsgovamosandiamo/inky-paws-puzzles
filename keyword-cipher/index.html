@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyword Cipher Builder · Inky Paws</title>
+<link rel="stylesheet" href="css/editor.css">
+<script defer src="js/cipher.js"></script>
+<script defer src="js/game-style.js"></script>
+<script defer src="js/game.js"></script>
+<script defer src="js/project.js"></script>
+<script defer src="js/export.js"></script>
+<script defer src="js/editor.js"></script>
+</head>
+<body>
+<header class="masthead">
+  <div><a class="brand" href="../index.html">Inky Paws Puzzles</a><h1>Keyword Cipher Builder</h1></div>
+  <div class="actions"><button id="save">Save project</button><button id="export-game" class="primary">Export game ↓</button></div>
+</header>
+<main class="workspace">
+  <aside class="sidebar" aria-label="Editor settings">
+    <nav id="sections" aria-label="Editor sections"></nav>
+    <div id="settings"></div>
+  </aside>
+  <section class="preview">
+    <div class="toolbar">
+      <div class="actions" aria-label="Preview mode"><button id="edit">Edit</button><button id="play">Play</button></div>
+      <label>Viewport <select id="viewport"><option value="desktop">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Mobile</option></select></label>
+      <div class="actions"><button id="undo">Undo</button><button id="redo">Redo</button></div>
+    </div>
+    <p id="notice" role="status"></p>
+    <div id="viewport-frame"><div id="scene"></div></div>
+  </section>
+  <aside class="sidebar inspector" aria-label="Layers and properties"><div id="layers"></div><div id="properties"></div></aside>
+</main>
+</body>
+</html>
