@@ -539,12 +539,13 @@
     draw(false);
   };
   $('viewport').onchange = () => { $('viewport-frame').dataset.viewport = $('viewport').value; };
-  $('export-game').onclick = () => {
+  EmbedExport.connect(() => {
     const errors = ready();
-    if (errors.length) { notice(errors.join(' ')); return; }
+    if (errors.length) return errors.join(' ');
     download(slug(project.title)+'.html',Standalone.html(project),'text/html;charset=utf-8');
     notice('Standalone game exported.');
-  };
+    return 'Standalone game exported.';
+  });
   draw();
   if (!previousError) notice(welcome);
 })();
