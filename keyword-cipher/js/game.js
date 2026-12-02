@@ -197,9 +197,11 @@ function installGame(root) {
       if (layer.src) box.append(image(layer.src));
       const grid = typography(el('div', null, {class:'ip-grid'}), 'grid');
       const style = design.grid;
-      grid.style.gridTemplateColumns = 'repeat(' + cipher.columns + ', minmax(0, ' + style.size + 'px))';
+      const minWidth = options.exported ? Math.min(26, style.size) : 0;
+      grid.style.gridTemplateColumns = 'repeat(' + cipher.columns + ', minmax(' + minWidth + 'px, ' + style.size + 'px))';
       grid.style.setProperty('--ip-cell-gap', style.spacing + 'px');
       grid.style.setProperty('--ip-cell-height', Math.max(22, style.size * 0.68) + 'px');
+      if (options.exported) grid.style.setProperty('--ip-cell-ratio', style.size / Math.max(22, style.size * 0.68));
       const show = options.edit || play.autoGrid;
       for (let i = 0; i < cipher.rows * cipher.columns; i++) {
         const symbol = cipher.grid[i];

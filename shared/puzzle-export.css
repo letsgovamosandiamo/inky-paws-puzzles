@@ -1,0 +1,10 @@
+#game-export-dialog{box-sizing:border-box;width:min(1000px,calc(100% - 24px));max-height:calc(100% - 24px);padding:18px;border:1px solid #a6b7ae;border-radius:14px;background:var(--card,#fff);color:var(--ink,#27352f)}
+#game-export-dialog::backdrop{background:#192f29a0}
+#game-export-dialog .export-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+#game-export-dialog h2{margin:0}
+#game-export-dialog .field{display:grid;gap:4px;margin-block:8px}
+#game-export-dialog .dimension-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#game-export-dialog input,#game-export-dialog textarea{min-width:0}
+#embed-code{font-family:monospace}
+#embed-frame{overflow:auto;margin-top:.5rem}
+#embed-status:empty{display:none}

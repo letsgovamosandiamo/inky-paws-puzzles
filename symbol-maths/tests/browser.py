@@ -4,12 +4,13 @@ import base64
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import sys
 
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 EDITOR = "https://editor.example.test"
-GAME = "https://game.example.test/snow.html?room=1&clue=2"
+sys.path.insert(0, str(ROOT.parent / "tests"))
 PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO"
     "+Xbp8AAAAASUVORK5CYII="
@@ -34,12 +35,12 @@ def download(page, label, target):
 
 def edit_and_export(browser, directory, font):
     context = browser.new_context(viewport={"width": 1440, "height": 1000}, permissions=["clipboard-read", "clipboard-write"])
-    context.route(EDITOR + "/**", lambda route: route.fulfill(path=ROOT / route.request.url.removeprefix(EDITOR + "/")))
+    context.route(EDITOR + "/**", lambda route: route.fulfill(path=ROOT.parent / route.request.url.removeprefix(EDITOR + "/")))
     page = context.new_page()
     page.set_default_timeout(5500)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto(EDITOR + "/index.html")
+    page.goto(EDITOR + "/symbol-maths/index.html")
     assert "unique solution" in page.locator("#validation").inner_text()
     expect(page.locator("#stage .equation")).to_have_count(3)
     tab(page, "Equations")
@@ -116,25 +117,18 @@ def edit_and_export(browser, directory, font):
     expect(page.locator("#status")).to_contain_text("version 1")
     page.get_by_label("Import Project JSON", exact=True).set_input_files(data_file)
     expect(page.locator("#status")).to_have_text("Project imported.")
+    fill(page, "Puzzle title", "The Midnight Delivery ❄️")
     page.locator("#export-tab").click()
     game_file = directory / "snow.html"
     download(page, "Download HTML", game_file)
     assert game_file.exists()
-    context.route("https://game.example.test/**", lambda route: route.fulfill(path=game_file, content_type="text/html"))
-    url = page.get_by_label("Published game URL", exact=True)
-    url.fill("javascript:alert(1)")
-    expect(page.get_by_role("button", name="Copy iframe code")).to_be_disabled()
-    url.fill(GAME)
-    embed = page.get_by_label("Iframe code", exact=True).input_value()
-    assert 'width="960"' in embed and 'height="540"' in embed and "room=1&amp;clue=2" in embed
-    page.get_by_role("button", name="Copy iframe code").click()
-    expect(page.locator("#status")).to_have_text("Iframe code copied.")
-    assert page.evaluate("navigator.clipboard.readText()") == embed
-    page.get_by_role("button", name="Preview embed").click()
-    expect(page.frame_locator("#embed-preview iframe").get_by_label("Telephone number", exact=True)).to_be_visible()
+    page.get_by_role("button", name="Get iframe", exact=True).click()
+    from export_browser import capture
+    markup = capture(page)
+    expect(page.frame_locator("#embed-frame iframe").get_by_label("Telephone number", exact=True)).to_be_visible()
     assert not errors, errors
     context.close()
-    return game_file
+    return game_file, markup, data
 
 
 def play_offline(browser, game_file, width):
@@ -144,7 +138,7 @@ def play_offline(browser, game_file, width):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(game_file.as_uri())
-    game = page.locator("#game")
+    game = page.locator("#puzzle")
     expect(game.locator(".equation")).to_have_count(3)
     expect(game.locator(".equation img").first).to_be_visible()
     assert game.locator(".equation img").first.evaluate("(image) => image.decode().then(() => image.naturalWidth)") == 1
@@ -182,7 +176,7 @@ def main():
     args = parser.parse_args()
     with sync_playwright() as playwright, TemporaryDirectory() as directory:
         browser = playwright.chromium.launch(executable_path=args.chromium)
-        game = edit_and_export(browser, Path(directory), args.font)
+        game, _, _ = edit_and_export(browser, Path(directory), args.font)
         for width in (390, 820):
             play_offline(browser, game, width)
         browser.close()

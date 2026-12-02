@@ -10,7 +10,8 @@
 <script defer src="js/game.js"></script>
 <script defer src="js/project.js"></script>
 <script defer src="js/export.js"></script>
-<script defer src="js/embed-export.js"></script>
+<link rel="stylesheet" href="../shared/puzzle-export.css">
+<script defer src="../shared/puzzle-export.js"></script>
 <script defer src="js/editor.js"></script>
 </head>
 <body>
@@ -34,52 +35,5 @@
   </section>
   <aside class="sidebar inspector" aria-label="Layers and properties"><div id="layers"></div><div id="properties"></div></aside>
 </main>
-<dialog id="game-export-dialog" aria-labelledby="game-export-title">
-  <header class="export-header">
-    <h2 id="game-export-title">Export game</h2>
-    <form method="dialog"><button autofocus>Close</button></form>
-  </header>
-  <div class="actions" role="tablist" aria-label="Export format">
-    <button type="button" role="tab" id="html-export-tab" aria-controls="html-export-panel" aria-selected="true">Download HTML</button>
-    <button type="button" role="tab" id="iframe-export-tab" aria-controls="iframe-export-panel" aria-selected="false" tabindex="-1">Embed iframe</button>
-  </div>
-  <section role="tabpanel" id="html-export-panel" aria-labelledby="html-export-tab">
-    <p>Download a standalone game with all uploaded artwork, fonts and audio. Open the file in a browser to play offline.</p>
-    <button type="button" id="download-game-html" class="primary">Download HTML</button>
-    <p id="html-export-status" role="status"></p>
-  </section>
-  <section role="tabpanel" id="iframe-export-panel" aria-labelledby="iframe-export-tab" hidden>
-    <p>An iframe needs a publicly accessible game URL. Downloading the game saves a local file.</p>
-    <details>
-      <summary>Host and embed your game</summary>
-      <ol>
-        <li>Export the standalone HTML game.</li>
-        <li>Upload it to GitHub Pages or another static host that permits iframe embedding.</li>
-        <li>Copy the published game URL.</li>
-        <li>Paste it into the Game URL field below.</li>
-        <li>Copy the generated iframe code.</li>
-        <li>In Genially, paste the code under Insert → Others → Insert external content.</li>
-      </ol>
-    </details>
-    <label class="field">Game URL<input id="embed-url" type="url" placeholder="https://example.com/my-puzzle.html" required></label>
-    <div class="dimension-grid">
-      <label class="field">Width (px)<input id="embed-width" type="number" min="1" max="10000" value="960" required></label>
-      <label class="field">Height (px)<input id="embed-height" type="number" min="1" max="10000" value="540" required></label>
-    </div>
-    <label class="check"><input id="embed-responsive" type="checkbox">Responsive sizing</label>
-    <label class="check"><input id="embed-fullscreen" type="checkbox" checked>Allow fullscreen</label>
-    <label class="check"><input id="embed-border" type="checkbox">Show border</label>
-    <label class="field">iframe code<textarea id="embed-code" readonly rows="7" spellcheck="false"></textarea></label>
-    <div class="actions">
-      <button type="button" id="embed-copy" class="primary" disabled>Copy iframe Code</button>
-      <button type="button" id="embed-preview" disabled>Preview Embed</button>
-    </div>
-    <p id="embed-status" role="status"></p>
-    <div id="embed-preview-area" hidden>
-      <p class="help">If the preview is blank, open the game URL directly and check whether the host allows iframe embedding. Browsers may hide the reason a cross-origin frame failed.</p>
-      <div id="embed-frame"></div>
-    </div>
-  </section>
-</dialog>
 </body>
 </html>

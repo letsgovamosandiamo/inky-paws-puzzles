@@ -4,10 +4,12 @@ import base64
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import sys
 
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests"))
 PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO"
     "+Xbp8AAAAASUVORK5CYII="
@@ -27,67 +29,6 @@ def download(page, label, target):
     item.value.save_as(target)
 
 
-def check_embed(browser, game_file):
-    context = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
-    editor = "https://editor.example.test"
-    hosted = "https://game.example.test/my-puzzle.html?room=1&clue=2"
-    context.route(editor + "/**", lambda route: route.fulfill(
-        path=ROOT / "keyword-cipher" / route.request.url.removeprefix(editor + "/")
-    ))
-    context.route("https://game.example.test/**", lambda route: route.fulfill(
-        path=game_file, content_type="text/html"
-    ))
-    page = context.new_page()
-    page.set_default_timeout(7000)
-    page.goto(editor + "/index.html")
-    page.get_by_role("button", name="Export game ↓", exact=True).click()
-    page.get_by_role("tab", name="Download HTML").press("ArrowRight")
-    assert page.get_by_role("tab", name="Embed iframe").get_attribute("aria-selected") == "true"
-    url = page.get_by_label("Game URL")
-    code = page.get_by_label("iframe code", exact=True)
-    copy = page.get_by_role("button", name="Copy iframe Code")
-    preview = page.get_by_role("button", name="Preview Embed")
-    url.fill("javascript:alert(1)")
-    assert copy.is_disabled() and preview.is_disabled()
-    url.fill(hosted)
-    fixed = code.input_value()
-    assert 'width="960"' in fixed and 'height="540"' in fixed and "allowfullscreen" in fixed
-    assert "room=1&amp;clue=2" in fixed
-    page.get_by_label("Width (px)").fill("480")
-    page.get_by_label("Height (px)").fill("270")
-    preview.click()
-    frame = page.locator("#embed-frame iframe")
-    assert frame.bounding_box()["width"] == 480
-    assert frame.bounding_box()["height"] == 270
-    embedded = page.frame_locator("#embed-frame iframe")
-    embedded.locator("#ip-keyword").fill("PEAR")
-    embedded.get_by_role("button", name="Check keyword").click()
-    embedded.get_by_text("Keyword accepted.").wait_for()
-    page.get_by_label("Width (px)").fill("0")
-    assert copy.is_disabled()
-    page.get_by_label("Width (px)").fill("960")
-    page.get_by_label("Height (px)").fill("540")
-    page.get_by_label("Responsive sizing").check()
-    page.get_by_label("Allow fullscreen").uncheck()
-    page.get_by_label("Show border").check()
-    responsive = code.input_value()
-    assert "aspect-ratio:960 / 540" in responsive
-    assert "border:1px solid" in responsive and "allowfullscreen" not in responsive
-    copy.click()
-    page.get_by_text("Iframe code copied.").wait_for()
-    assert page.evaluate("navigator.clipboard.readText()") == responsive
-    preview.click()
-    bounds = frame.bounding_box()
-    assert bounds["width"] < 960 and abs(bounds["width"]/bounds["height"] - 16/9) < .01
-    page.set_viewport_size({"width": 390, "height": 844})
-    narrow = frame.bounding_box()
-    assert narrow["width"] < bounds["width"] and abs(narrow["width"]/narrow["height"] - 16/9) < .01
-    page.get_by_role("button", name="Close").click()
-    frame.wait_for(state="detached")
-    context.close()
-    print("PASS: iframe dialog, validation, clipboard, hosted gameplay and responsive preview")
-
-
 def run(browser, font, directory):
     context = browser.new_context(viewport={"width": 1366, "height": 900})
     context.set_offline(True)
@@ -96,7 +37,7 @@ def run(browser, font, directory):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto((ROOT / "index.html").as_uri())
-    page.get_by_role("link", name="Open builder").click()
+    page.locator('a[href="keyword-cipher/index.html"]').click()
     assert page.get_by_label("Puzzle title", exact=True).input_value() == "The Mysterious Letter"
     assert page.locator(".ip-cell").count() == 25
     page.get_by_role("button", name="Test decryption").click()
@@ -147,7 +88,7 @@ def run(browser, font, directory):
     assert page.get_by_label("Keyword", exact=True).input_value() == "PEAR"
     assert page.get_by_label("Original message", exact=True).input_value() == data["cipher"]["message"]
     page.get_by_role("button", name="Project", exact=True).click()
-    data["title"] = '</script><script>globalThis.injected=true</script>'
+    data["title"] = 'Ёлка 🎄 </script><script>globalThis.injected=true</script>'
     project_file.write_text(json.dumps(data))
     upload(page, "Import project JSON", project_file)
     page.locator(".ip-sheet img").wait_for()
@@ -221,8 +162,24 @@ def run(browser, font, directory):
     embedded.get_by_text("Keyword accepted.").wait_for()
     assert not external, external
     assert not errors, errors
-    check_embed(browser, game_file)
+    # Use a second project with a full Unicode alphabet for the size matrix.
+    data["cipher"].update(
+        mode="extended", language="Russian", keyword="ЁЖ",
+        message="Ёж. " + "LongUnbrokenWord" * 12,
+    )
+    project_file.write_text(json.dumps(data))
+    page.get_by_role("button", name="Project", exact=True).click()
+    upload(page, "Import project JSON", project_file)
+    game_file = directory / "russian.html"
+    page.get_by_role("button", name="Export game ↓", exact=True).click()
+    download(page, "Download HTML", game_file)
+    page.get_by_role("button", name="Get iframe", exact=True).click()
+    from export_browser import capture
+    markup = capture(page)
     print("PASS: editor uploads, undo/redo, JSON round trip, templates, safe export, offline tablet play, hints, validation, persistence, restart and sandboxed embedding")
+    context.close()
+    tablet.close()
+    return game_file, markup, data
 
 
 if __name__ == "__main__":

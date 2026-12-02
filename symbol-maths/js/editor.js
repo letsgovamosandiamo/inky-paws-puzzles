@@ -5,7 +5,6 @@ let project = starter(), tab = 'Project', playing = false, completion = false, s
 let cleanPreview = () => {};
 let collection = 'Christmas', symbolSize = 36, fontRole = roles[0], themeName = 'builtin:'+Object.keys(themes)[0];
 let generator = {count:4,rows:5,min:0,max:12,difficulty:'detective',operators:['+','−','×']};
-const embed = {url:'',width:960,height:540,responsive:true};
 const operators = ['+','−','×','÷','(',')'];
 const imageAccept = '.png,.jpg,.jpeg,.webp';
 const labels = {background:'Game background',board:'Puzzle board',title:'Title',instructions:'Instructions',
@@ -437,19 +436,6 @@ function drag(event, item, node, canvas, resize, place) {
   };
   node.addEventListener('lostpointercapture',finish,{once:true});
 }
-function getEmbed() {
-  try {
-    const url = new URL(embed.url.trim());
-    if (!['https:','http:'].includes(url.protocol) || url.username || url.password) return null;
-    if (![embed.width,embed.height].every(x => Number.isInteger(x) && x>0 && x<=10000)) return null;
-    return url.href;
-  } catch {return null;}
-}
-function embedMarkup(url) {
-  const safe = url.replace(/[&"<>]/g,c => ({'&':'&amp;','"':'&quot;','<':'&lt;','>':'&gt;'})[c]);
-  const style = 'border:0;'+(embed.responsive?'display:block;width:100%;height:auto;aspect-ratio:'+embed.width+' / '+embed.height+';':'');
-  return '<iframe src="'+safe+'" title="Symbol Maths puzzle" width="'+embed.width+'" height="'+embed.height+'" style="'+style+'" loading="lazy" allowfullscreen></iframe>';
-}
 function validation() {
   const visible = kind => project.design.layers.some(layer => layer.kind === kind && layer.visible && layer.opacity > 0 &&
     layer.w >= 2 && layer.h >= 2 && layer.x < 100 && layer.y < 100 && layer.x+layer.w > 0 && layer.y+layer.h > 0);
@@ -468,66 +454,26 @@ function validation() {
 function answerOf() {
   try {return SymbolMath.finalCode(project);} catch {return null;}
 }
-function downloadGame() {
+function symbolExport() {
   const result = validation();
   if (result.messages.length || result.status === 'contradictory') {
-    status('Fix these issues before exporting. '+describe(result));
-    return;
+    throw new Error('Fix these issues before exporting. '+describe(result));
   }
   const playerData = structuredClone(project);
   delete playerData.savedThemes;
   playerData.equations = playerData.equations.filter(e => e.visible);
   delete playerData.final.custom;
-  const serialize = data => JSON.stringify(data).replace(/</g,'\\u003c');
-  const code = 'const project='+serialize(playerData)+';const answer='+serialize(answerOf())+';\n'+
-    mountSymbolGame.toString()+'\nmountSymbolGame(document.getElementById("game"),project,answer);';
-  const safeTitle = project.title.replace(/[&<>]/g,char => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[char]);
-  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+
-    safeTitle+'</title><style>body{margin:0;background:#edf1e7}#game{max-width:1600px;margin:auto}</style></head><body><main id="game"></main><script>'+
-    code+'</'+'script></body></html>';
-  download(filename()+'.html',html,'text/html');
-  status('Standalone game downloaded.');
+  return {
+    title:project.title, filename:filename(),
+    css:`body{background:#edf1e7}main{max-width:1600px;margin:auto}
+      .embedded main{max-width:min(1600px,max(960px,calc(100dvh * 16 / 9)))}`,
+    source:mountSymbolGame.toString()+'\nmountSymbolGame(document.getElementById("puzzle"),'+
+      PuzzleExport.scriptJSON(playerData)+','+PuzzleExport.scriptJSON(answerOf())+
+      ',{exported:true, embedded:document.body.classList.contains("embedded")});'
+  };
 }
 function exportPanel() {
-  const code = el('textarea',{'aria-label':'Iframe code',readonly:'',rows:5});
-  const target = el('div',{id:'embed-preview'});
-  const copy = button('Copy iframe code',async () => {
-    try {await navigator.clipboard.writeText(code.value);status('Iframe code copied.');}
-    catch {code.select();status('Iframe code selected. Press Ctrl+C or Command+C to copy.');}
-  });
-  const preview = button('Preview embed',() => {
-    const url = getEmbed();
-    if (!url) return;
-    if (location.protocol === 'https:' && url.startsWith('http:')) {status('Use an HTTPS URL to preview the game.');return;}
-    const iframe = el('iframe',{src:url,title:'Published game preview',width:embed.width,height:embed.height,
-      sandbox:'allow-scripts allow-popups',style:embed.responsive ? 'border:0;width:100%;height:auto;aspect-ratio:'+embed.width+'/'+embed.height : 'border:0'});
-    target.replaceChildren(iframe);
-  });
-  function sync() {
-    const url = getEmbed();
-    code.value = url ? embedMarkup(url) : '';
-    copy.disabled = preview.disabled = !url;
-    target.replaceChildren();
-  }
-  function setting(key,label,type,attrs = {}) {
-    const node = el('input',{type,...attrs,onInput:() => {
-      embed[key] = type === 'checkbox' ? node.checked : type === 'number' ? node.valueAsNumber : node.value;
-      sync();
-    }});
-    if (type === 'checkbox') node.checked = embed[key];
-    else node.value = embed[key];
-    return field(label,node);
-  }
-  sync();
-  return [
-    heading('Standalone HTML'),note('Download a single file with your puzzle, artwork, fonts and audio. The file plays offline.'),
-    button('Download HTML',downloadGame,{class:'primary'}),
-    heading('Embed iframe'),note('Host the downloaded game on GitHub Pages or another static host, then paste its public URL here.'),
-    setting('url','Published game URL','url'),
-    setting('width','Width','number',{min:1,max:10000}),setting('height','Height','number',{min:1,max:10000}),
-    setting('responsive','Responsive iframe','checkbox'),field('Iframe code',code),
-    row(copy,preview),target
-  ];
+  return [button('Export game',() => $('export-tab').click())];
 }
 const panels = [projectPanel,symbolsPanel,equationsPanel,challengeEditor,designPanel,hintsPanel,gameplayPanel,exportPanel];
 function drawPanel() {
@@ -565,7 +511,7 @@ function openTab(next) {
 }
 for (const name of tabs) $('tabs').append(button(name,() => openTab(name),{'aria-current':String(name===tab)}));
 $('save').onclick = () => save();
-$('export-tab').onclick = () => openTab('Export');
+PuzzleExport.connect($('export-tab'), symbolExport);
 $('mode').onclick = () => {playing = !playing;completion = false;update();};
 $('device').onchange = () => update();
 update(true);

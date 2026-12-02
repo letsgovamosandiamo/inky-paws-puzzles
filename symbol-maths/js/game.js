@@ -48,6 +48,12 @@ function mountSymbolGame(host, project, answer, options = {}) {
     .responsive .background,.responsive .board,.responsive .decoration{inset:auto}
     .responsive .equations-grid{grid-template-columns:1fr}
     .responsive .completion{position:relative;min-height:350px}
+    .exported{overflow:visible}
+    .exported .layer,.exported .frame,.exported .equation,.exported button{background-size:contain;background-position:center;background-repeat:no-repeat}
+    .exported .completion{place-content:safe center;background-size:contain;background-repeat:no-repeat;overflow-wrap:anywhere}
+    .exported.responsive .background,.exported.responsive .board{inset:0}
+    .exported.responsive .layer:not(.background,.board,.decoration){z-index:1}
+    .exported.responsive .completion{background-position:center}
     .game:has(.completion)>.layer,.game:has(.completion)>.frame{display:none}
   `;
   const roleKeys = ['Title','Instructions','Equations','Numbers','Buttons','Hints','Final challenge','Success message'];
@@ -76,10 +82,16 @@ function mountSymbolGame(host, project, answer, options = {}) {
   const game = create('section',{class:options.edit?'game edit':'game','aria-label':'Symbol Maths game'});
   for (const [key,value] of Object.entries({back:colors.background,paper:colors.paper,ink:colors.ink,accent:colors.accent})) game.style.setProperty('--'+key,value);
   shadow.replaceChildren(style,game);
-  const observer = new ResizeObserver(entries => {
-    game.classList.toggle('responsive',!options.edit && (options.device === 'mobile' || entries[0].contentRect.width < 700));
-  });
-  observer.observe(game);
+  game.classList.toggle('exported', Boolean(options.exported));
+  const compact = document.defaultView.matchMedia('(max-height:539px)');
+  function fit() {
+    game.classList.toggle('responsive', !options.edit && (options.device === 'mobile' ||
+      host.clientWidth < (options.exported ? 960 : 700) || (options.embedded && compact.matches)));
+  }
+  const observer = new ResizeObserver(fit);
+  observer.observe(host);
+  if (options.embedded) compact.addEventListener('change', fit);
+  fit();
   const symbols = new Map(project.symbols.map(s => [s.id,s]));
   const guesses = new Map();
   const checked = new Map();
@@ -378,5 +390,5 @@ function mountSymbolGame(host, project, answer, options = {}) {
     updateEquationValues();
   }
   render();
-  return () => { observer.disconnect(); faces.forEach(face => document.fonts.delete(face)); Object.values(audio).forEach(player => player.pause()); };
+  return () => { observer.disconnect(); if (options.embedded) compact.removeEventListener('change', fit); faces.forEach(face => document.fonts.delete(face)); Object.values(audio).forEach(player => player.pause()); };
 }
