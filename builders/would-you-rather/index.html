@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Would You Rather? Builder · Inky Paws</title>
+<link rel="stylesheet" href="../../shared/puzzle-export.css">
+<link rel="stylesheet" href="editor.css">
+<script defer src="../../shared/puzzle-export.js"></script>
+<script defer src="js/design.js"></script>
+<script defer src="js/project.js"></script>
+<script defer src="js/player.js"></script>
+<script defer src="js/design-editor.js"></script>
+<script defer src="js/editor.js"></script>
+</head>
+<body>
+<header class="mast">
+  <div><a href="../../index.html">← Inky Paws Puzzles</a><h1>Would You Rather? Builder</h1></div>
+  <button id="export" class="primary" aria-haspopup="dialog">Copy self-contained iframe</button>
+</header>
+<nav id="sections" aria-label="Builder sections">
+  <button data-section="settings" aria-current="true">Game Settings</button>
+  <button data-section="bulk">Bulk Import</button>
+  <button data-section="cards">Edit Cards</button>
+  <button data-section="design">Design</button>
+  <button data-section="preview">Live Preview</button>
+  <button data-section="exporting">Save &amp; Export</button>
+</nav>
+<p id="status" role="status"></p>
+<main class="workspace">
+  <aside id="editor">
+    <section id="settings">
+      <h2>Game Settings</h2>
+      <label>Game title<input data-setting="title"></label>
+      <label>Subtitle<input data-setting="subtitle"></label>
+      <label>Colour theme<select data-setting="theme"><option value="theatre">Theatre</option><option value="midnight">Midnight</option><option value="velvet">Velvet</option></select></label>
+      <label>Font preset<select data-setting="font"><option value="editorial">Editorial</option><option value="modern">Modern sans-serif</option><option value="classic">Classic serif</option></select></label>
+      <label class="check"><input type="checkbox" data-setting="shuffle"> Shuffle cards on start and restart</label>
+      <label class="check"><input type="checkbox" data-setting="randomCard"> Include Random Card button</label>
+      <label class="check"><input type="checkbox" data-setting="showExpressions"> Show expressions immediately</label>
+      <label class="check"><input type="checkbox" data-setting="showBonus"> Show bonus challenge immediately</label>
+      <label class="check"><input type="checkbox" data-setting="cardNumbers"> Show card numbers</label>
+    </section>
+    <section id="bulk" hidden>
+      <h2>Bulk Import</h2>
+      <label for="bulk-text">Paste cards or import TXT</label>
+      <p class="help" id="format-help">Use one line per card, or paste Wordwall BOX blocks. Separate expressions with semicolons. Escape a literal <code>|</code> or <code>;</code> with a backslash.</p>
+      <code class="format">TITLE | CHOICE A | CHOICE B | EXPRESSIONS | BONUS</code>
+      <textarea id="bulk-text" rows="8" spellcheck="false" aria-describedby="format-help"></textarea>
+      <div class="actions">
+        <button id="parse" class="primary">Parse &amp; Preview</button>
+        <button id="import-text">Import Cards from TXT</button>
+        <button id="clear-input">Clear Input</button>
+      </div>
+      <div id="parsed" aria-live="polite"></div>
+      <div class="actions">
+        <button id="append" disabled>Append Cards</button>
+        <button id="replace" disabled>Replace Cards</button>
+      </div>
+    </section>
+    <section id="cards" hidden>
+      <h2>Edit Cards <span id="card-count"></span></h2>
+      <div class="actions"><button id="add-card" class="primary">Add Card</button><button id="clear-cards">Clear All Cards</button></div>
+      <ol id="card-order" aria-label="Card order"></ol>
+      <div id="card-fields" hidden>
+        <label>Card title<input data-card="title"></label>
+        <label>Choice A<textarea rows="2" data-card="a"></textarea></label>
+        <label>Choice B<textarea rows="2" data-card="b"></textarea></label>
+        <label>Target expressions<textarea rows="3" data-card="expressions" aria-describedby="expressions-help"></textarea></label>
+        <p id="expressions-help" class="help">Enter one expression per line.</p>
+        <label>Bonus challenge<textarea rows="2" data-card="bonus"></textarea></label>
+        <div class="actions">
+          <button id="preview-card">Preview Card</button>
+          <button id="duplicate-card">Duplicate Card</button>
+          <button id="move-up">Move Up</button>
+          <button id="move-down">Move Down</button>
+          <button id="delete-card">Delete Card</button>
+        </div>
+      </div>
+    </section>
+    <section id="design" hidden>
+      <h2>Design</h2>
+      <nav id="design-sections" aria-label="Design sections"></nav>
+      <p id="design-size"></p>
+      <p id="design-warning" role="status"></p>
+      <div id="design-controls"></div>
+    </section>
+    <section id="exporting" hidden>
+      <h2>Save &amp; Export</h2>
+      <div class="actions">
+        <button id="save-project">Save Project</button>
+        <button id="load-project">Load Project</button>
+        <button id="duplicate-project">Duplicate Project</button>
+        <button id="export-project">Export Project</button>
+        <button id="import-project">Import Project</button>
+      </div>
+      <div class="actions">
+        <button id="copy-cards">Copy All Cards</button>
+        <button id="export-cards">Export Cards as TXT</button>
+        <button id="restore">Restore Example Game</button>
+      </div>
+      <label id="copy-fallback" hidden>Cards as pipe-separated text<textarea rows="4" readonly></textarea></label>
+      <button id="open-export" class="primary" aria-haspopup="dialog">Get iframe or Download HTML</button>
+      <div id="validation"></div>
+    </section>
+    <input type="file" id="txt-file" accept=".txt,text/plain" hidden>
+    <input type="file" id="json-file" accept=".json,application/json" hidden>
+  </aside>
+  <section id="preview" aria-label="Live Preview">
+    <div class="preview-label"><h2>Live Preview</h2></div>
+    <div id="preview-game"></div>
+  </section>
+</main>
+</body>
+</html>

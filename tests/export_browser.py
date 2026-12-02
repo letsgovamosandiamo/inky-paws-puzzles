@@ -190,20 +190,25 @@ if __name__ == "__main__":
     builders = {
         "keyword-cipher": ("run", solve_cipher),
         "symbol-maths": ("edit_and_export", solve_maths),
+        "builders/would-you-rather": ("run_suite", None),
     }
-    listed = {link.parent.name for link in ROOT.glob("*/index.html") if "PuzzleExport.connect" in
+    entries = [*ROOT.glob("*/index.html"), *ROOT.glob("builders/*/index.html")]
+    listed = {link.parent.relative_to(ROOT).as_posix() for link in entries if "PuzzleExport.connect" in
               "".join(script.read_text() for script in (link.parent / "js").glob("*.js"))}
     catalog = (ROOT / "index.html").read_text()
-    linked = {entry.parent.name for entry in ROOT.glob("*/index.html")
+    linked = {entry.parent.relative_to(ROOT).as_posix() for entry in entries
               if entry.relative_to(ROOT).as_posix() in catalog}
     assert listed == linked == builders.keys(), "Each listed builder must use shared export and register a fixture."
     with sync_playwright() as playwright, TemporaryDirectory() as folder:
         browser = playwright.chromium.launch(executable_path=args.browser)
         for kind, (fixture, solve) in builders.items():
             directory = Path(folder) / kind
-            directory.mkdir()
+            directory.mkdir(parents=True)
             module = load_builder(kind)
             export = getattr(module, fixture)
+            if solve is None:
+                export(browser, directory)
+                continue
             results = export(browser, args.font, directory) if kind == "keyword-cipher" else export(browser, directory, args.font)
             failure(browser, directory, results[1])
             matrix(browser, kind, *results, solve)

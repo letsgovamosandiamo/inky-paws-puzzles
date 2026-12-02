@@ -62,7 +62,7 @@ const PuzzleExport = (() => {
       (fullscreen ? ' allowfullscreen' : '') + ' srcdoc="' + escape(html(puzzle, true)) + '"></iframe>';
   }
 
-  function connect(trigger, getPuzzle) {
+  function connect(trigger, getPuzzle, options = {}) {
     const dialog = document.createElement('dialog');
     dialog.id = 'game-export-dialog';
     dialog.setAttribute('aria-labelledby', 'export-title');
@@ -95,6 +95,14 @@ const PuzzleExport = (() => {
     const code = $('embed-code');
     const copy = $('embed-copy');
     const preview = $('embed-preview');
+    if (options.copyLabel) copy.textContent = options.copyLabel;
+    const download = document.createElement('button');
+    if (options.downloadIframe) {
+      download.type = 'button';
+      download.textContent = 'Download iframe code (.txt)';
+      preview.after(download);
+      download.onclick = () => saveFile(code.value, puzzle.filename + '-iframe.txt', 'text/plain;charset=utf-8');
+    }
     const status = $('embed-status');
     const frame = $('embed-frame');
     let puzzle;
@@ -112,14 +120,15 @@ const PuzzleExport = (() => {
       } catch (error) {
         status.textContent = error.message || 'The iframe could not be generated.';
       }
-      copy.disabled = preview.disabled = !code.value;
+      copy.disabled = preview.disabled = download.disabled = !code.value;
       $('embed-size').textContent = code.value ? new Intl.NumberFormat().format(bytes(code.value).length) + ' bytes' : '';
     }
     trigger.onclick = () => {
       puzzle = undefined;
       status.textContent = '';
       dialog.showModal();
-      if (!panel.hidden) update();
+      if (options.openIframe) $('get-iframe').click();
+      else if (!panel.hidden) update();
     };
     dialog.addEventListener('close', () => {
       frame.replaceChildren();
@@ -137,17 +146,20 @@ const PuzzleExport = (() => {
     $('download-game-html').onclick = () => {
       try {
         puzzle ??= getPuzzle();
-        const url = URL.createObjectURL(new Blob([html(puzzle)], {type:'text/html;charset=utf-8'}));
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = puzzle.filename + '.html';
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        saveFile(html(puzzle), puzzle.filename + '.html', 'text/html;charset=utf-8');
         status.textContent = 'Standalone game downloaded.';
       } catch (error) {
         status.textContent = error.message || 'The HTML could not be downloaded.';
       }
     };
+    function saveFile(value, filename, type) {
+      const url = URL.createObjectURL(new Blob([value], {type}));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
     copy.onclick = async () => {
       const value = code.value;
       try {

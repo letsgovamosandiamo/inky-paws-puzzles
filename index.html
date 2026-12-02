@@ -12,6 +12,10 @@ h1,h2{font-family:Georgia,serif;line-height:1.08;margin:0}
 h1{font-size:clamp(2.6rem,8vw,5.4rem);letter-spacing:-.05em}
 header p{color:#4c655a;margin-bottom:2.5rem}
 .builders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.category{margin-top:2.5rem}
+.category h2{margin-bottom:1rem}
+.category .builders{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.content h3{font:700 clamp(1.5rem,4vw,2rem)/1.08 Georgia,serif;margin:0}
 article{border-radius:22px;overflow:hidden;background:#fffdf6;border:1px solid #d3dfd1;box-shadow:0 15px 38px #1a412a16}
 .art{background:repeating-linear-gradient(140deg,#fff1 0 1px,transparent 1px 9px),#235746;min-height:150px;display:grid;place-items:center;padding:24px}
 .tiles{display:flex;gap:8px;transform:rotate(-5deg)}
@@ -36,6 +40,15 @@ a:focus-visible{outline:3px solid #266dae;outline-offset:3px}
 <div class="content"><h2>Symbol Maths Builder</h2><p>Turn pictures into equations. Create clues, then let players work out a secret number, password, or lock combination.</p><a href="symbol-maths/index.html">Open builder →</a></div>
 </article>
 </div>
+<section class="category" aria-labelledby="speaking-heading">
+<h2 id="speaking-heading">Speaking &amp; Discussion Games</h2>
+<div class="builders">
+<article>
+<div class="art" aria-hidden="true"><div class="tiles"><span>A</span><span>or</span><span>B</span></div></div>
+<div class="content"><h3>Would You Rather? Builder</h3><p>Create speaking games with editable dilemmas, target expressions, and optional bonus challenges.</p><a href="builders/would-you-rather/index.html">Open builder →</a></div>
+</article>
+</div>
+</section>
 </main>
 </body>
 </html>
