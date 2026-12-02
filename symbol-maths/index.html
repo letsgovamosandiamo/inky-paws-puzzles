@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Symbol Maths Builder · Inky Paws Puzzles</title>
+<link rel="stylesheet" href="css/editor.css">
+<script defer src="js/math.js"></script>
+<script defer src="js/project.js"></script>
+<script defer src="js/game.js"></script>
+<script defer src="js/editor.js"></script>
+</head>
+<body>
+<header class="masthead">
+  <div><a href="../index.html">← Inky Paws Puzzles</a><h1>Symbol Maths Builder</h1></div>
+  <div class="toolbar"><button id="save">Save project</button><button id="export-tab" class="primary">Export game</button></div>
+</header>
+<nav id="tabs" aria-label="Editor sections"></nav>
+<main class="workspace">
+  <section id="panel" class="sidebar" aria-label="Puzzle settings"></section>
+  <section class="preview" aria-label="Live preview">
+    <div class="preview-toolbar"><strong>Live preview</strong>
+      <label class="sr-only" for="device">Preview device</label><select id="device"><option value="desktop">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Mobile</option></select>
+      <button id="mode" aria-pressed="false">Play mode</button>
+    </div>
+    <div id="stage"></div>
+    <p id="status" role="status"></p>
+  </section>
+  <aside id="inspector" class="sidebar" aria-label="Layer properties"></aside>
+</main>
+</body>
+</html>

@@ -11,7 +11,8 @@ main{max-width:1050px;margin:auto;padding:clamp(25px,8vw,90px) 22px}
 h1,h2{font-family:Georgia,serif;line-height:1.08;margin:0}
 h1{font-size:clamp(2.6rem,8vw,5.4rem);letter-spacing:-.05em}
 header p{color:#4c655a;margin-bottom:2.5rem}
-article{max-width:690px;border-radius:22px;overflow:hidden;background:#fffdf6;border:1px solid #d3dfd1;box-shadow:0 15px 38px #1a412a16}
+.builders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+article{border-radius:22px;overflow:hidden;background:#fffdf6;border:1px solid #d3dfd1;box-shadow:0 15px 38px #1a412a16}
 .art{background:repeating-linear-gradient(140deg,#fff1 0 1px,transparent 1px 9px),#235746;min-height:150px;display:grid;place-items:center;padding:24px}
 .tiles{display:flex;gap:8px;transform:rotate(-5deg)}
 .tiles span{display:grid;place-items:center;width:clamp(40px,10vw,64px);aspect-ratio:1;background:#fae7be;color:#473724;border-radius:8px;font:bold clamp(1.3rem,5vw,2rem) Georgia;box-shadow:0 5px 0 #102e28}
@@ -25,10 +26,16 @@ a:focus-visible{outline:3px solid #266dae;outline-offset:3px}
 <body>
 <main>
 <header><h1>Inky Paws Puzzles</h1><p>Build interactive puzzles for your classroom or next adventure.</p></header>
+<div class="builders">
 <article>
 <div class="art" aria-hidden="true"><div class="tiles"><span>P</span><span>E</span><span>A</span><span>R</span><span>↔</span></div></div>
 <div class="content"><h2>Keyword Cipher Builder</h2><p>Turn a secret message into a playable puzzle. Design the letter and decoder, add clues, and export a game you can share.</p><a href="keyword-cipher/index.html">Open builder →</a></div>
 </article>
+<article>
+<div class="art" aria-hidden="true"><div class="tiles"><span>🎁</span><span>+</span><span>⭐</span><span>=</span><span>?</span></div></div>
+<div class="content"><h2>Symbol Maths Builder</h2><p>Turn pictures into equations. Create clues, then let players work out a secret number, password, or lock combination.</p><a href="symbol-maths/index.html">Open builder →</a></div>
+</article>
+</div>
 </main>
 </body>
 </html>
