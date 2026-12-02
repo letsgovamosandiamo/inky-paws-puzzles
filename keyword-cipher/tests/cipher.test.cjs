@@ -28,6 +28,32 @@ test('duplicate keyword letters and I/J, punctuation and spacing', () => {
   const c = build({message:'Jill, go!\n  PEAR?'});
   assert.equal(c.transform(c.encrypted), 'Iill, go!\n  PEAR?');
 });
+test('custom inputs regenerate the grid and ciphertext independently', () => {
+  const message = 'Jill, meet at 12!\n Bring tea ☕. 猫';
+  const clue = build({keyword:'CLUE', message});
+  const christmas = build({keyword:'CHRISTMAS', message});
+  assert.notDeepEqual(clue.cells, christmas.cells);
+  assert.notEqual(clue.encrypted, christmas.encrypted);
+  for (const c of [clue, christmas, build({keyword:'CCLLUUUEE', message})]) {
+    assert.deepEqual([...c.errors, ...c.messageErrors], []);
+    assert.equal(c.transform(c.encrypted), message.replace('J', 'I'));
+    assert.ok(c.encrypted.includes('12!\n '));
+    assert.ok(c.warnings.some(warning => warning.includes('猫')));
+  }
+  const short = build({keyword:'CHRISTMAS', message:'Hi'});
+  assert.deepEqual(short.cells, christmas.cells);
+  assert.equal(short.transform(short.encrypted), 'Hi');
+  assert.equal(christmas.encrypted, build({message, keyword:'CHRISTMAS'}).encrypted);
+});
+test('missing or unsupported inputs are identified separately', () => {
+  assert.ok(build({keyword:'  '}).errors.includes('Enter a keyword.'));
+  assert.ok(build({keyword:'CLUE!'}).errors.includes('The keyword contains characters outside the alphabet.'));
+  for (const message of ['', '  \n ', '123?! ☕']) {
+    const c = build({message});
+    assert.ok(c.messageErrors.length);
+    assert.equal(c.encrypted, message);
+  }
+});
 test('multilingual round trips', () => {
   const messages = {English:'Jill',Spanish:'Niño',Russian:'Ёж',French:'Crème brûlée',German:'Grüße',
     Italian:'Perché',Portuguese:'Maçã',Pinyin:'Nǐ hǎo'};

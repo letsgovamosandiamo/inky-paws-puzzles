@@ -54,9 +54,9 @@ const Projects = (() => {
         mode:'original', language:'English', custom:'', fold:false, columns:0, rows:0, manual:false, manualOrder:''},
       design, play:{mode:'detective',...modes.detective, gridCompletion:demo ? 'full' : 'manual', revealGridHint:false},
       hints:[
-        {id:id(),enabled:true,kind:'keyword',text:demo ? 'Think of a green fruit with a narrow neck.' : 'Look for the keyword in the clues.',value:'',image:''},
+        {id:id(),enabled:true,kind:'keyword',text:demo ? 'Think of a green fruit with a narrow neck.' : 'Look for the keyword in the clues.',value:demo ? 'PEAR' : '',image:''},
         {id:id(),enabled:true,kind:'grid',text:'One square in your decoder has been filled.',value:'',image:''},
-        {id:id(),enabled:true,kind:'text',text:demo ? 'The keyword is PEAR.' : 'Read the grid from the opposite end to find each partner.',value:'',image:''}
+        {id:id(),enabled:true,kind:demo ? 'keyword-answer' : 'text',text:demo ? '' : 'Read the grid from the opposite end to find each partner.',value:'',image:''}
       ],
       audio:{ambience:'',click:'',paper:'',success:'',failure:'',volume:0.65},
       completion:{title:'Case cracked!',message:'You deciphered the secret message.',image:'',animation:true,reveal:true,continue:false,continueLabel:'Continue',url:'',restart:true},
@@ -137,8 +137,13 @@ const Projects = (() => {
       result.play.gridCompletion = source.play?.autoGrid === true ? 'full' :
         source.play?.completeGridOnKeyword === true ? 'top' : 'manual';
     }
+    const cipher = Cipher.build(result.cipher);
     result.hints = Array.isArray(source.hints) ? source.hints.map(item => {
       const hint = shape({id:id(),enabled:true,kind:'text',text:'',value:'',image:''},item);
+      if (hint.kind === 'letter') {
+        hint.kind = 'plaintext-letter';
+        hint.value = cipher.mapping.get(cipher.normalize(hint.value.trim())) || hint.value;
+      }
       hint.image = data(hint.image,'image');
       return hint;
     }) : result.hints;

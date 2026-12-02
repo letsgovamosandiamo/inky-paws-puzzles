@@ -28,7 +28,8 @@ function installCipher(root) {
     if (original) warnings.push('Original mode combines I and J. Every J becomes I.');
     if (settings.fold) warnings.push('Diacritic normalization removes marks and may merge distinct letters.');
     if (alphabet.length < 2 || alphabet.length > 144 || alphabet.some(s => symbols(s).length !== 1)) errors.push('Use 2–144 distinct single-grapheme alphabet entries after normalization.');
-    const keyword = unique(symbols(settings.keyword || '').filter(s => !/^\s+$/u.test(s)).map(normalize));
+    const normalizeKeyword = value => unique(symbols(value).filter(s => !/^\s+$/u.test(s)).map(normalize));
+    const keyword = normalizeKeyword(settings.keyword || '');
     if (!keyword.length) errors.push('Enter a keyword.');
     if (keyword.some(s => !active.has(s))) errors.push('The keyword contains characters outside the alphabet.');
     const keyed = unique([...keyword.filter(s => active.has(s)), ...alphabet]);
@@ -58,11 +59,14 @@ function installCipher(root) {
       }).join('');
     }
     const message = settings.message || '';
-    const missing = unique(symbols(message).filter(s => /[\p{L}\p{N}]/u.test(s) && !active.has(normalize(s))));
+    const messageSymbols = symbols(message);
+    const messageErrors = messageSymbols.some(s => active.has(normalize(s))) ? [] : ['Add at least one encodable letter to the message.'];
+    const missing = unique(messageSymbols.filter(s => /\p{L}/u.test(s) && !active.has(normalize(s))));
     if (missing.length) warnings.push('Passed through unchanged: ' + missing.join(' '));
     const columns = original ? 5 : Math.max(1, Math.min(144, Math.trunc(settings.columns) || Math.ceil(Math.sqrt(grid.length))));
     const rows = original ? 5 : Math.max(Math.ceil(grid.length / columns), Math.min(144, Math.trunc(settings.rows) || 0));
-    return {alphabet, active, keyword, grid, cells, mapping, warnings, errors, columns, rows, normalize, display, transform, encrypted: transform(message)};
+    return {alphabet, active, keyword, grid, cells, mapping, warnings, errors, messageErrors, columns, rows,
+      normalize, normalizeKeyword, display, transform, encrypted: transform(message)};
   }
   root.Cipher = {alphabets, symbols, build};
 }

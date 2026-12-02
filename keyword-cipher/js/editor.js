@@ -24,7 +24,7 @@
   const labels = ['Message','Alphabet','Grid','Design','Fonts','Gameplay','Hints','Audio','Completion','Templates','Project'];
   const ready = () => {
     const c = Cipher.build(project.cipher);
-    return [...c.errors, ...(!Cipher.symbols(c.encrypted).some(s => c.active.has(c.normalize(s))) ? ['Add at least one encodable letter to the message.'] : [])];
+    return [...c.errors, ...c.messageErrors];
   };
   function remember() {
     undo.push(Projects.clone(project));
@@ -59,7 +59,8 @@
   }
   function updateOutputs() {
     const c = Cipher.build(project.cipher);
-    if ($('cipher-output')) $('cipher-output').value = c.encrypted;
+    if ($('cipher-output')) $('cipher-output').value = c.errors.length ? '' : c.encrypted;
+    if ($('decoded-preview')) $('decoded-preview').textContent = [...c.errors, ...c.messageErrors].join(' ') || c.transform(c.encrypted);
     if ($('alphabet-report')) $('alphabet-report').textContent = c.grid.length+' active characters · '+c.columns+' × '+c.rows+'. '+[...c.warnings,...c.errors].join(' ');
     if ($('message-report')) $('message-report').textContent = c.warnings.join(' ');
   }
@@ -160,19 +161,16 @@
   const panels = {
     Message(panel) {
       control(panel,'Puzzle title',project,'title');
-      control(panel,'Original message',project.cipher,'message',{type:'textarea',rows:5});
-      control(panel,'Keyword',project.cipher,'keyword');
-      control(panel,'Custom instructions',project,'instructions',{type:'textarea'});
+      control(panel,'Cipher Keyword',project.cipher,'keyword');
+      control(panel,'Original Message (Plaintext)',project.cipher,'message',{type:'textarea',rows:7});
       const output = el('textarea',null,{readonly:'',id:'cipher-output',rows:4});
-      const label = el('label','Encrypted message',{class:'field'});
+      const label = el('label','Encrypted Message',{class:'field'});
       label.append(output);
       panel.append(label,el('p',null,{id:'message-report',class:'help'}));
-      let decoded = el('output',null,{class:'decoded-test'});
-      actions(panel,button('Test decryption', () => {
-        const cipher = Cipher.build(project.cipher);
-        decoded.textContent = cipher.errors.length ? cipher.errors.join(' ') : cipher.transform(cipher.encrypted);
-      }));
+      const decoded = el('output',null,{class:'decoded-test',id:'decoded-preview',hidden:'','aria-label':'Decoded answer preview'});
+      actions(panel,button('Test decryption', () => { decoded.hidden = false; }));
       panel.append(decoded);
+      control(panel,'Custom instructions',project,'instructions',{type:'textarea'});
       updateOutputs();
     },
     Alphabet(panel) {
@@ -293,9 +291,10 @@
         const box = el('div',null,{class:'card'});
         heading(box,'Hint '+(index+1));
         check(box,'Include in game',hint,'enabled');
-        select(box,'Hint type',hint,'kind',[['text','Text or image'],['keyword','Keyword clue'],['letter','Reveal a letter'],['grid','Fill one grid cell']]);
+        select(box,'Hint type',hint,'kind',[['text','Text or image'],['keyword','Keyword clue'],['keyword-answer','Reveal the current keyword'],['plaintext-letter','Reveal a message letter'],['grid','Fill one grid cell']], () => { hint.value = ''; });
         control(box,'Hint text',hint,'text',{type:'textarea'});
-        if (hint.kind === 'letter') control(box,'Encrypted letter to reveal',hint,'value');
+        if (hint.kind === 'plaintext-letter') control(box,'Plaintext letter to reveal',hint,'value');
+        if (hint.kind === 'keyword') control(box,'Only show for keyword (optional)',hint,'value');
         upload(box,'hint image','image',hint,'image');
         actions(box,button('Move up',() => change(() => order(project.hints,index,-1)),index ? {} : {disabled:''}),button('Move down',() => change(() => order(project.hints,index,1)),index === project.hints.length-1 ? {disabled:''} : {}),button('Delete',() => change(() => project.hints.splice(index,1))));
         panel.append(box);

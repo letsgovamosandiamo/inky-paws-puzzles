@@ -71,9 +71,7 @@ function installGame(root) {
       }
       return true;
     }
-    function normalizedKeyword(value) {
-      return [...new Set(symbols(value).filter(s => !/^\s+$/u.test(s)).map(cipher.normalize))].join('');
-    }
+    const matchesKeyword = value => cipher.normalizeKeyword(value).join('') === cipher.keyword.join('');
     function check() {
       const correct = positions.length && positions.every(i => state.answers[i] === expected[i]);
       if (!state.accepted) status = 'Enter the keyword first.';
@@ -89,13 +87,18 @@ function installGame(root) {
       status = '';
       update();
     }
-    const enabledHints = hints.filter(h => h.enabled);
+    const enabledHints = hints.filter(hint => {
+      if (!hint.enabled) return false;
+      if (hint.kind === 'keyword' && hint.value.trim()) return matchesKeyword(hint.value);
+      if (hint.kind === 'plaintext-letter') return expected.includes(normalizeLetter(hint.value));
+      return true;
+    });
     function useHint() {
       const hint = enabledHints[state.used];
       if (!hint) return;
       state.used++;
-      if (hint.kind === 'letter') {
-        const i = positions.find(i => cipher.normalize(encoded[i]) === cipher.normalize(hint.value));
+      if (hint.kind === 'plaintext-letter') {
+        const i = positions.find(i => expected[i] === normalizeLetter(hint.value));
         if (i != null) fill(i, expected[i], true);
       }
       if (hint.kind === 'grid') {
@@ -198,7 +201,7 @@ function installGame(root) {
     }
     function drawGrid(box, layer) {
       if (layer.src) box.append(image(layer.src));
-      const grid = typography(el('div', null, {class:'ip-grid', role:'region', 'aria-label':'Decoder grid',
+      const grid = typography(el('div', null, {class:'ip-grid', role:'region', 'aria-label':options.edit ? 'Paired decoder preview' : 'Decoder grid',
         tabindex:options.edit ? '-1' : '0'}), 'grid');
       const style = design.grid;
       const minWidth = options.exported ? Math.max(32, Math.min(42, style.size)) : 26;
@@ -283,7 +286,7 @@ function installGame(root) {
       keyword.value = state.keyword;
       keyword.addEventListener('input', () => { state.keyword = keyword.value; save(); });
       const checkKeyword = () => {
-        if (normalizedKeyword(state.keyword) !== cipher.keyword.join('')) {
+        if (!matchesKeyword(state.keyword)) {
           status = 'Try another keyword.';
         } else {
           status = 'Keyword accepted.';
@@ -341,7 +344,8 @@ function installGame(root) {
       controls.append(el('p', status, {role:'status', class:'ip-status'}));
       if (play.hints) enabledHints.slice(0,state.used).forEach(hint => {
         const item = typography(el('div',null,{class:'ip-hint'}),'hints');
-        item.append(el(hint.kind === 'keyword' ? 'strong' : 'span', hint.text));
+        if (hint.text) item.append(el(hint.kind === 'keyword' ? 'strong' : 'span', hint.text));
+        if (hint.kind === 'keyword-answer') item.append(el('strong', 'The keyword is ' + settings.keyword.trim() + '.'));
         if (hint.image) item.append(image(hint.image, hint.text));
         controls.append(item);
       });

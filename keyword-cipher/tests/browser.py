@@ -44,6 +44,53 @@ def book_letters(grid):
     return ["I/J" if letter == "I" else letter for letter in grid]
 
 
+def custom_generator(page):
+    keyword = page.get_by_label("Cipher Keyword", exact=True)
+    plaintext = page.get_by_label("Original Message (Plaintext)", exact=True)
+    ciphertext = page.get_by_label("Encrypted Message", exact=True)
+    answer = page.locator("#decoded-preview")
+    panel = page.get_by_role("button", name="Project", exact=True)
+    message = page.get_by_role("button", name="Message", exact=True)
+    project_play = page.get_by_role("button", name="Play", exact=True)
+    content = "Jill, meet me at 12!\nBring tea ☕."
+    keyword.fill("CHRISTMAS")
+    plaintext.fill(content)
+    encrypted = ciphertext.input_value()
+    assert encrypted != content and "12!\n" in encrypted
+    upper = read_slots(page, "upper")
+    assert upper[:8] == list("CHR") + ["I/J"] + list("STMA")
+    page.get_by_role("button", name="Test decryption").click()
+    assert answer.text_content() == content.replace("J", "I")
+    plaintext.fill("Go.")
+    assert answer.text_content() == "Go."
+    assert ciphertext.input_value() != encrypted
+    assert read_slots(page, "upper") == upper
+    keyword.fill("")
+    assert ciphertext.input_value() == ""
+    assert answer.text_content() == "Enter a keyword."
+    panel.click()
+    page.get_by_role("button", name="New project", exact=True).click()
+    message.click()
+    plaintext.fill(content)
+    keyword.fill("CHRISTMAS")
+    assert ciphertext.input_value() == encrypted
+    assert read_slots(page, "upper") == upper
+    panel.click()
+    page.get_by_role("button", name="Open demo", exact=True).click()
+    message.click()
+    keyword.fill("CLUE")
+    project_play.click()
+    hint = page.get_by_role("button", name="Next hint")
+    hint.click()
+    hint.click()
+    assert page.get_by_text("The keyword is CLUE.", exact=True).is_visible()
+    assert page.get_by_text("Think of a green fruit with a narrow neck.").count() == 0
+    assert page.locator("#decoded-preview").is_hidden()
+    panel.click()
+    page.get_by_role("button", name="Open demo", exact=True).click()
+    message.click()
+
+
 def run(browser, font, directory):
     context = browser.new_context(viewport={"width": 1366, "height": 900})
     context.set_offline(True)
@@ -55,6 +102,7 @@ def run(browser, font, directory):
     page.locator('a[href="keyword-cipher/index.html"]').click()
     assert page.get_by_label("Puzzle title", exact=True).input_value() == "The Mysterious Letter"
     assert page.locator(".ip-cell").count() == 25
+    custom_generator(page)
     gameplay = page.get_by_role("button", name="Gameplay", exact=True)
     project = page.get_by_role("button", name="Project", exact=True)
     option = page.get_by_label(COMPLETE_GRID)
@@ -71,7 +119,7 @@ def run(browser, font, directory):
     edit.click()
     option.select_option("manual")
     page.get_by_role("button", name="Message", exact=True).click()
-    assert page.get_by_label("Encrypted message", exact=True).input_value().startswith("Lhhm cityw doy")
+    assert page.get_by_label("Encrypted Message", exact=True).input_value().startswith("Lhhm cityw doy")
     page.get_by_role("button", name="Test decryption").click()
     assert "red mitten" in page.locator(".decoded-test").inner_text()
     page.get_by_role("button", name="Play", exact=True).click()
@@ -117,8 +165,8 @@ def run(browser, font, directory):
     page.get_by_role("button", name="Apply template").click()
     assert page.locator(".ip-stage").get_attribute("data-pattern") == "royal"
     page.get_by_role("button", name="Message", exact=True).click()
-    assert page.get_by_label("Keyword", exact=True).input_value() == "PEAR"
-    assert page.get_by_label("Original message", exact=True).input_value() == data["cipher"]["message"]
+    assert page.get_by_label("Cipher Keyword", exact=True).input_value() == "PEAR"
+    assert page.get_by_label("Original Message (Plaintext)", exact=True).input_value() == data["cipher"]["message"]
     page.get_by_role("button", name="Project", exact=True).click()
     data["title"] = 'Ёлка 🎄 </script><script>globalThis.injected=true</script>'
     project_file.write_text(json.dumps(data))
