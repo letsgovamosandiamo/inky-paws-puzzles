@@ -10,6 +10,9 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
+COMPLETE_GRID = "Alphabet Grid Completion"
+REVEAL_GRID = "Allow students to reveal the complete grid as a hint"
+PEAR = "PEARBCDFGHIKLMNOQSTUVWXYZ"
 PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO"
     "+Xbp8AAAAASUVORK5CYII="
@@ -29,6 +32,18 @@ def download(page, label, target):
     item.value.save_as(target)
 
 
+def slots(game, part):
+    return game.locator(f"[data-part='{part}']")
+
+
+def read_slots(game, part):
+    return slots(game, part).evaluate_all("slots => slots.map(slot => slot.value ?? slot.textContent)")
+
+
+def book_letters(grid):
+    return ["I/J" if letter == "I" else letter for letter in grid]
+
+
 def run(browser, font, directory):
     context = browser.new_context(viewport={"width": 1366, "height": 900})
     context.set_offline(True)
@@ -40,6 +55,23 @@ def run(browser, font, directory):
     page.locator('a[href="keyword-cipher/index.html"]').click()
     assert page.get_by_label("Puzzle title", exact=True).input_value() == "The Mysterious Letter"
     assert page.locator(".ip-cell").count() == 25
+    gameplay = page.get_by_role("button", name="Gameplay", exact=True)
+    project = page.get_by_role("button", name="Project", exact=True)
+    option = page.get_by_label(COMPLETE_GRID)
+    check_keyword = page.get_by_role("button", name="Check keyword")
+    play = page.get_by_role("button", name="Play", exact=True)
+    edit = page.get_by_role("button", name="Edit", exact=True)
+    gameplay.click()
+    assert option.input_value() == "full"
+    play.click()
+    page.locator("#ip-keyword").fill("PEAR")
+    check_keyword.click()
+    assert read_slots(page, "upper") == book_letters(PEAR)
+    assert read_slots(page, "lower") == book_letters(PEAR[::-1])
+    edit.click()
+    option.select_option("manual")
+    page.get_by_role("button", name="Message", exact=True).click()
+    assert page.get_by_label("Encrypted message", exact=True).input_value().startswith("Lhhm cityw doy")
     page.get_by_role("button", name="Test decryption").click()
     assert "red mitten" in page.locator(".decoded-test").inner_text()
     page.get_by_role("button", name="Play", exact=True).click()
@@ -121,16 +153,17 @@ def run(browser, font, directory):
     game.get_by_text("Keyword accepted.").wait_for()
     game.get_by_role("button", name="Next hint").tap()
     game.get_by_role("button", name="Next hint").tap()
-    assert game.locator("[data-cell='4']").input_value() == "B"
+    assert read_slots(game, "upper") == list("PEAR") + [""] * 21
+    assert read_slots(game, "lower") == ["Z"] + [""] * 24
     game.get_by_role("button", name="Check answer").tap()
     game.get_by_text("Complete the decoder grid first.").wait_for()
-    grid = "PEARBCDFGHIKLMNOQSTUVWXYZ"
-    for i, symbol in enumerate(grid):
-        game.locator(f"[data-cell='{i}']").fill(symbol)
+    for part, grid in (("upper", PEAR), ("lower", PEAR[::-1])):
+        for i, symbol in enumerate(book_letters(grid)):
+            slots(game, part).nth(i).fill(symbol)
     game.get_by_role("button", name="Check answer").tap()
     game.get_by_text("Fill in the remaining letters.").wait_for()
     letters = game.locator(".ip-glyph")
-    source = [c for c in data["cipher"]["message"].upper().replace("J", "I") if c in grid]
+    source = [c for c in data["cipher"]["message"].upper().replace("J", "I") if c in PEAR]
     for i, solution in enumerate(source):
         letters.nth(i).tap()
         game.locator("#ip-answer").fill("X" if i == 0 else solution)
@@ -142,7 +175,7 @@ def run(browser, font, directory):
     )
     game.reload()
     assert game.locator(".ip-glyph").first.inner_text() == "X"
-    assert game.locator("[data-cell='4']").input_value() == "B"
+    assert slots(game, "upper").nth(4).input_value() == "B"
     game.get_by_text("One square in your decoder has been filled.").wait_for()
     game.locator(".ip-glyph").first.tap()
     game.locator("#ip-answer").fill(source[0])
@@ -153,6 +186,7 @@ def run(browser, font, directory):
     game.get_by_text("Case cracked!").wait_for()
     game.get_by_role("button", name="Restart puzzle").tap()
     assert game.locator("#ip-keyword").input_value() == ""
+    assert read_slots(game, "upper") == read_slots(game, "lower") == [""] * 25
     wrapper = directory / "embed.html"
     wrapper.write_text('<iframe sandbox="allow-scripts" src="offline.html" title="Embedded puzzle"></iframe>')
     game.goto(wrapper.as_uri())
@@ -162,14 +196,62 @@ def run(browser, font, directory):
     embedded.get_by_text("Keyword accepted.").wait_for()
     assert not external, external
     assert not errors, errors
-    # Use a second project with a full Unicode alphabet for the size matrix.
+    gameplay.click()
+    assert option.input_value() == "manual"
+    option.select_option("top")
+    reveal_setting = page.get_by_label(REVEAL_GRID, exact=True)
+    assert not reveal_setting.is_checked()
+    reveal_setting.check()
+    play.click()
+    reveal = page.get_by_role("button", name="Reveal complete grid (hint)", exact=True)
+    page.locator("#ip-keyword").fill("NO")
+    check_keyword.click()
+    assert read_slots(page, "upper") == read_slots(page, "lower") == [""] * 25
+    page.locator("#ip-keyword").fill("PEAR")
+    check_keyword.click()
+    assert read_slots(page, "upper") == book_letters(PEAR)
+    assert read_slots(page, "lower") == [""] * 25
+    slots(page, "lower").first.fill("Z")
+    check_keyword.click()
+    assert read_slots(page, "lower") == ["Z"] + [""] * 24
+    reveal.click()
+    assert read_slots(page, "lower") == book_letters(PEAR[::-1])
+    assert page.locator(".ip-glyph.decoded").count() == 0
+    assert not reveal.is_visible()
+    page.get_by_role("button", name="Restart puzzle").click()
+    assert read_slots(page, "upper") == read_slots(page, "lower") == [""] * 25
+    assert reveal.is_visible()
+    edit.click()
+    project.click()
+    page.get_by_role("button", name="Save project", exact=True).first.click()
+    gameplay.click()
+    option.select_option("manual")
+    reveal_setting.uncheck()
+    project.click()
+    page.get_by_role("button", name="Load saved project").click()
+    page.get_by_role("button", name="Duplicate project").click()
+    gameplay.click()
+    assert option.input_value() == "top"
+    assert reveal_setting.is_checked()
+    project.click()
+    download(page, "Export project JSON", project_file)
+    data = json.loads(project_file.read_text())
+    assert data["play"]["gridCompletion"] == "top"
+    assert data["play"]["revealGridHint"] is True
+
+    # Use a Unicode alphabet with a manually ordered decoder for the size matrix.
     data["cipher"].update(
         mode="extended", language="Russian", keyword="ЁЖ",
-        message="Ёж. " + "LongUnbrokenWord" * 12,
+        message="Ёж, ёж. " + "LongUnbrokenWord" * 12,
+        manual=True, manualOrder="ЁЖЯЮЭЬЫЪЩШЧЦХФУТСРПОНМЛКЙИЗЕДГВБА",
     )
+    data["play"].update(gridCompletion="full", replace=True)
     project_file.write_text(json.dumps(data))
     page.get_by_role("button", name="Project", exact=True).click()
     upload(page, "Import project JSON", project_file)
+    gameplay.click()
+    assert option.input_value() == "full"
+    assert reveal_setting.is_checked()
     game_file = directory / "russian.html"
     page.get_by_role("button", name="Export game ↓", exact=True).click()
     download(page, "Download HTML", game_file)

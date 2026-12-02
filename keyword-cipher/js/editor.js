@@ -190,11 +190,11 @@
       if (c.mode !== 'original') {
         number(panel,'Rows (0 for automatic)',c,'rows',0,144);
         number(panel,'Columns (0 for automatic)',c,'columns',0,144);
-      }
-      check(panel,'Manual grid order',c,'manual');
-      if (c.manual) {
-        control(panel,'Grid letters in order',c,'manualOrder',{type:'textarea'});
-        panel.append(el('p','Start with the unique keyword letters and enter each remaining alphabet letter once.',{class:'help'}));
+        check(panel,'Manual grid order',c,'manual');
+        if (c.manual) {
+          control(panel,'Grid letters in order',c,'manualOrder',{type:'textarea'});
+          panel.append(el('p','Start with the unique keyword letters and enter each remaining alphabet letter once.',{class:'help'}));
+        }
       }
       number(panel,'Cell size',grid,'size',12,100);
       number(panel,'Cell spacing',grid,'spacing',0,25);
@@ -204,7 +204,6 @@
       color(panel,'Cell background',grid,'background');
       check(panel,'Highlight keyword cells',grid,'keyword');
       check(panel,'Show coordinates',grid,'coordinates');
-      check(panel,'Show reverse partners',grid,'pairs');
       actions(panel,button('Grid typography',() => { section = 'Fonts'; role = 'grid'; settings(); }));
     },
     Design(panel) {
@@ -278,12 +277,14 @@
     Gameplay(panel) {
       const p = project.play;
       select(panel,'Difficulty',p,'mode',[['junior','Junior Detective'],['detective','Detective'],['master','Master Detective']],() => Object.assign(p,Projects.modes[p.mode]));
-      check(panel,'Provide completed grid',p,'autoGrid');
+      select(panel,'Alphabet Grid Completion',p,'gridCompletion',[
+        ['manual','Manual'],['top','Complete top letters automatically'],['full','Complete entire grid automatically']
+      ]);
       check(panel,'Highlight reverse pairs',p,'pairs');
       check(panel,'Fill repeated letters automatically',p,'replace');
-      check(panel,'Place keyword in grid after acceptance',p,'seedKeyword');
-      check(panel,'Show filled grid cell count',p,'progress');
+      check(panel,'Show grid progress',p,'progress');
       check(panel,'Enable hints',p,'hints');
+      check(panel,'Allow students to reveal the complete grid as a hint',p,'revealGridHint');
       check(panel,'Reveal first hint automatically',p,'autoHint');
     },
     Hints(panel) {

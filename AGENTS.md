@@ -14,3 +14,10 @@ These rules apply to every builder, including Interactive Phone, Counting Myster
 10. **Regression gate.** Run the export matrix for every current builder before deploying a shared export change.
 
 See [the export architecture](docs/exports.md) for the integration and test procedure.
+
+## Keyword Cipher mechanics
+
+- In book mode, use the original 5 × 5 English grid with a combined I/J slot. Normalize and deduplicate the keyword, place it first, then append unused alphabet letters in order from left to right and top to bottom.
+- Each cell displays its upper letter and the upper letter from its opposite position as the lower letter. Pair the first active position with the last, the second with the next-to-last, and so on. The center of an odd-length sequence pairs with itself. Extended alphabets follow this same rule over their active row-major positions, excluding padding.
+- Build one reversible map from these pairs. Use it for encryption, decoding, letter hints, answer validation, and the completed message. Repeated-letter filling must group matching encrypted symbols. Original mode treats I and J as one symbol and decodes to canonical I. Preserve the CLUE and PEAR fixtures.
+- Preserve manual, upper-only, and full grid completion after keyword acceptance, plus the optional complete-grid hint. Show both positions in the same cell and use the same player and gameplay settings for HTML and iframe exports.

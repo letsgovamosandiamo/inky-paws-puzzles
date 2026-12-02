@@ -67,7 +67,7 @@ def layout(game, kind):
     if kind == "keyword-cipher":
         expect(game.locator(".ip-cell")).to_have_count(36)
         assert game.locator(".ip-cell").first.evaluate("node => node.clientHeight >= 18 && node.clientWidth >= 18")
-        for selector in (".ip-glyph", "[data-cell]", "#ip-keyword", "#ip-answer"):
+        for selector in (".ip-glyph", "[data-part=upper]", "[data-part=lower]", "#ip-keyword", "#ip-answer"):
             reachable(game.locator(selector).last)
     else:
         expect(game.locator(".equation")).to_have_count(3)
@@ -76,22 +76,42 @@ def layout(game, kind):
 
 
 def solve_cipher(game, data):
+    upper = game.locator("[data-part=upper]")
+    lower = game.locator("[data-part=lower]")
+    def read_slots(slots):
+        return slots.evaluate_all("slots => slots.map(slot => slot.value ?? slot.textContent)")
+
+    game.locator("#ip-keyword").fill("НЕТ")
+    game.get_by_role("button", name="Check keyword").click()
+    expect(game.locator(".ip-status")).to_have_text("Try another keyword.")
+    assert read_slots(upper) == read_slots(lower) == [""] * upper.count()
     game.locator("#ip-keyword").fill(data["cipher"]["keyword"])
     game.get_by_role("button", name="Check keyword").click()
     expect(game.locator(".ip-status")).to_have_text("Keyword accepted.")
-    alphabet = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"
-    grid = "".join(dict.fromkeys(data["cipher"]["keyword"] + alphabet))
-    for i, symbol in enumerate(grid):
-        game.locator(f"[data-cell='{i}']").fill(symbol)
+    grid = data["cipher"]["manualOrder"]
+    assert read_slots(upper) == list(grid)
+    assert read_slots(lower) == list(reversed(grid))
+    expect(game.locator(".ip-progress")).to_contain_text(f"{2 * len(grid)} / {2 * len(grid)} grid letters filled")
+    expect(game.get_by_role("button", name="Reveal complete grid (hint)")).to_have_count(0)
+    upper.first.evaluate("cell => cell.dataset.alreadyFilled = 'true'")
+    game.get_by_role("button", name="Check keyword").click()
+    expect(upper.first).to_have_attribute("data-already-filled", "true")
+    assert read_slots(upper) == list(grid)
     source = [letter for letter in data["cipher"]["message"].upper() if letter in grid]
-    for i, solution in enumerate(source):
-        game.locator(".ip-glyph").nth(i).click()
+    glyphs = game.locator(".ip-glyph")
+    for i, solution in enumerate(source[:2]):
+        glyphs.nth(i).click()
+        expect(glyphs.nth(i)).to_have_attribute("aria-pressed", "true")
+        expect(game.locator(".ip-cell.ip-matched")).to_have_count(2)
         game.locator("#ip-answer").fill(solution)
         game.locator("#ip-answer").press("Enter")
+        expect(glyphs.nth(i + 2)).to_have_text(solution)
     game.get_by_role("button", name="Check answer").click()
     expect(game.get_by_text("Case cracked!")).to_be_visible()
     game.get_by_role("button", name="Restart puzzle").click()
     expect(game.locator("#ip-keyword")).to_have_value("")
+    assert read_slots(upper) == read_slots(lower) == [""] * len(grid)
+    expect(game.locator(".ip-progress")).to_contain_text(f"0 / {2 * len(grid)} grid letters filled")
 
 
 def solve_maths(game, _data):

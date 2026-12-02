@@ -22,16 +22,17 @@ function installGame(root) {
     const encoded = symbols(cipher.encrypted);
     const active = s => cipher.active.has(cipher.normalize(s));
     const positions = encoded.flatMap((s, i) => active(s) ? [i] : []);
-    const expected = symbols(settings.message).map(cipher.normalize);
-    const key = 'inky-cipher:' + JSON.stringify([project.id, settings, play, hints.map(h => [h.enabled, h.kind, h.value])]);
-    const fresh = () => ({answers: {}, grid: [], keyword: '', accepted: false, used: 0, done: false, mute: false, volume: audio.volume});
+    const expected = encoded.map(s => cipher.mapping.get(cipher.normalize(s)));
+    const key = 'inky-cipher-pairs:' + JSON.stringify([project.id, settings, play, hints.map(h => [h.enabled, h.kind, h.value])]);
+    const parts = ['upper', 'lower'];
+    const fresh = () => ({answers: {}, grid: {upper:[], lower:[]}, keyword: '', accepted: false, revealedGrid: false,
+      used: 0, done: false, mute: false, volume: audio.volume});
     let state = fresh();
     try { if (options.persist) state = {...state, ...JSON.parse(localStorage.getItem(key) || '{}')}; } catch {}
     function save() {
       try { if (options.persist) localStorage.setItem(key, JSON.stringify(state)); } catch {}
     }
     let selected = positions[0];
-    let pair = '';
     let status = '';
     const sound = {};
     for (const name of ['ambience', 'click', 'paper', 'success', 'failure']) {
@@ -53,10 +54,14 @@ function installGame(root) {
       }
     }
     soundSettings();
-    const gridReady = () => play.autoGrid || cipher.grid.every((s, i) => state.grid[i] === s);
-    const canDecode = () => play.autoGrid || state.accepted;
+    const gridReady = () => cipher.cells.every((cell, i) => parts.every(part => state.grid[part][i] === cell[part]));
+    const fillGrid = (...slots) => {
+      for (const part of slots) state.grid[part] = cipher.cells.map(cell => cell[part]);
+    };
+    const canRevealGrid = () => play.hints && play.revealGridHint && !gridReady();
+    const normalizeLetter = value => cipher.normalize(value.trim().toUpperCase() === 'I/J' && settings.mode === 'original' ? 'I' : value.trim());
     function fill(index, value, reveal = false) {
-      const s = cipher.normalize(value.trim());
+      const s = normalizeLetter(value);
       if (s && !cipher.active.has(s)) return false;
       for (const i of positions) {
         if (i === index || ((play.replace || reveal) && cipher.normalize(encoded[i]) === cipher.normalize(encoded[index]))) {
@@ -71,7 +76,7 @@ function installGame(root) {
     }
     function check() {
       const correct = positions.length && positions.every(i => state.answers[i] === expected[i]);
-      if (!canDecode()) status = 'Enter the keyword first.';
+      if (!state.accepted) status = 'Enter the keyword first.';
       else if (!gridReady()) status = 'Complete the decoder grid first.';
       else if (!correct) status = positions.some(i => !state.answers[i]) ? 'Fill in the remaining letters.' : 'Some letters need another look.';
       else state.done = true;
@@ -81,7 +86,6 @@ function installGame(root) {
     function restart() {
       state = {...fresh(), mute: state.mute, volume: state.volume};
       selected = positions[0];
-      pair = '';
       status = '';
       update();
     }
@@ -95,8 +99,8 @@ function installGame(root) {
         if (i != null) fill(i, expected[i], true);
       }
       if (hint.kind === 'grid') {
-        const index = cipher.grid.findIndex((s, i) => s !== state.grid[i]);
-        if (index >= 0) state.grid[index] = cipher.grid[index];
+        const index = cipher.cells.findIndex((cell, i) => parts.some(part => state.grid[part][i] !== cell[part]));
+        if (index >= 0) for (const part of parts) state.grid[part][index] = cipher.cells[index][part];
       }
       update();
     }
@@ -154,9 +158,9 @@ function installGame(root) {
         if (layer.kind === 'decoration') box.append(image(layer.src));
         if (layer.kind === 'title') box.append(typography(el('h1', project.title), 'title'));
         if (layer.kind === 'instructions') box.append(typography(el('div', project.instructions || ({
-          junior:'Use the decoder to match letters. Tap an encrypted letter to begin.',
-          detective:'Find the keyword, complete the decoder, then decipher the letter.',
-          master:'Build the decoder and decode the letter. Check your answer when you finish.'
+          junior:'Find the keyword, then use the decoder to swap the two letters in each cell.',
+          detective:'Find the keyword, complete the decoder, and swap each encrypted letter with its partner.',
+          master:'Build the decoder. Swap the two letters in each cell, then check your answer.'
         })[play.mode]), 'instructions'));
         if (layer.kind === 'letter') drawLetter(box, layer);
         if (layer.kind === 'decoder') drawGrid(box, layer);
@@ -181,10 +185,9 @@ function installGame(root) {
       if (options.edit) area.textContent = cipher.encrypted;
       else encoded.forEach((s, i) => {
         if (!active(s)) { area.append(document.createTextNode(s)); return; }
-        const label = state.answers[i] || s;
+        const label = cipher.display(state.answers[i] || s);
         area.append(button(label, () => {
           selected = i;
-          pair = cipher.normalize(s);
           listen('paper');
           update('#ip-answer');
         }, {class:'ip-glyph' + (selected === i ? ' active' : '') + (state.answers[i] ? ' decoded' : ''),
@@ -195,67 +198,71 @@ function installGame(root) {
     }
     function drawGrid(box, layer) {
       if (layer.src) box.append(image(layer.src));
-      const grid = typography(el('div', null, {class:'ip-grid'}), 'grid');
+      const grid = typography(el('div', null, {class:'ip-grid', role:'region', 'aria-label':'Decoder grid',
+        tabindex:options.edit ? '-1' : '0'}), 'grid');
       const style = design.grid;
-      const minWidth = options.exported ? Math.min(26, style.size) : 0;
-      grid.style.gridTemplateColumns = 'repeat(' + cipher.columns + ', minmax(' + minWidth + 'px, ' + style.size + 'px))';
+      const minWidth = options.exported ? Math.max(32, Math.min(42, style.size)) : 26;
+      grid.style.gridTemplateColumns = 'repeat(' + cipher.columns + ', minmax(' + minWidth + 'px, ' + Math.max(minWidth, style.size) + 'px))';
       grid.style.setProperty('--ip-cell-gap', style.spacing + 'px');
-      grid.style.setProperty('--ip-cell-height', Math.max(22, style.size * 0.68) + 'px');
-      if (options.exported) grid.style.setProperty('--ip-cell-ratio', style.size / Math.max(22, style.size * 0.68));
-      const show = options.edit || play.autoGrid;
+      grid.style.setProperty('--ip-cell-height', Math.max(38, style.size) + 'px');
+      const locked = part => options.edit || options.success || state.done || state.revealedGrid ||
+        (state.accepted && (play.gridCompletion === 'full' || (part === 'upper' && play.gridCompletion === 'top')));
       for (let i = 0; i < cipher.rows * cipher.columns; i++) {
-        const symbol = cipher.grid[i];
+        const solution = cipher.cells[i];
         const cell = el('div', null, {class:'ip-cell'});
         const coordinates = Math.floor(i/cipher.columns)+1 + '·' + (i%cipher.columns+1);
-        if (!symbol) cell.classList.add('ip-inactive');
+        if (!solution) cell.classList.add('ip-inactive');
         else {
           cell.style.backgroundColor = style.background;
           cell.style.border = style.borderWidth + 'px solid ' + style.border;
           cell.style.borderRadius = style.radius + 'px';
           if (style.coordinates) cell.append(el('small', coordinates, {class:'ip-coordinate'}));
-          const displayed = settings.mode === 'original' ? (symbol === 'I' ? 'I/J' : symbol) : symbol;
-          if (show) {
-            cell.append(options.edit ? el('span', displayed) : button(displayed, () => {
-              pair = symbol;
-              update('[data-pair="'+i+'"]');
-            }, {'data-pair':i}));
-          } else {
-            const input = el('input', null, {'aria-label':'Grid position '+coordinates, autocomplete:'off', 'data-cell':i, spellcheck:'false'});
-            input.value = state.grid[i] || '';
-            input.addEventListener('change', () => {
-              input.value = state.grid[i] || '';
-            });
+          for (const part of parts) {
+            const value = options.edit ? solution[part] : state.grid[part][i] || '';
+            const attributes = {'data-cell':i, 'data-part':part, class:'ip-slot'};
+            if (locked(part)) {
+              cell.append(el('span', cipher.display(value), attributes));
+              continue;
+            }
+            const input = el('input', null, {...attributes, 'aria-label':part + ' letter, grid position ' + coordinates,
+              autocomplete:'off', spellcheck:'false'});
+            input.value = cipher.display(value);
+            input.addEventListener('change', () => { input.value = cipher.display(state.grid[part][i] || ''); });
             input.addEventListener('input', () => {
-              const value = cipher.normalize(input.value.trim());
-              state.grid[i] = cipher.active.has(value) ? value : '';
+              const letter = normalizeLetter(input.value);
+              state.grid[part][i] = cipher.active.has(letter) ? letter : '';
               save();
-              const progress = host.querySelector('.ip-progress');
-              if (progress) progress.textContent = progressText();
+              markPairs(grid);
+              host.querySelector('.ip-progress').textContent = progressText();
+              const hint = host.querySelector('#ip-reveal-grid');
+              if (hint) hint.hidden = !canRevealGrid();
             });
             input.addEventListener('keydown', event => {
               if (event.key !== 'Enter') return;
               event.preventDefault();
-              grid.querySelector('[data-cell="' + (i+1) + '"]')?.focus();
+              grid.querySelector('input[data-part="' + part + '"][data-cell="' + (i+1) + '"]')?.focus();
             });
             input.addEventListener('focus', () => input.select());
             cell.append(input);
-            if (play.pairs) input.addEventListener('focus', () => markPairs(grid, i));
           }
-          if (style.keyword && show && i < cipher.keyword.length) cell.classList.add('ip-keyword');
-          if (style.pairs && show && (options.edit || play.pairs)) cell.append(el('small', cipher.mapping.get(symbol), {class:'ip-pair'}));
-          if (play.pairs && pair && (pair === symbol || cipher.mapping.get(pair) === symbol) && show) cell.classList.add('ip-matched');
+          if (style.keyword && (options.edit || state.accepted || state.revealedGrid) && i < cipher.keyword.length) cell.classList.add('ip-keyword');
         }
         grid.append(cell);
       }
+      if (!options.edit) markPairs(grid);
       box.append(grid);
     }
-    function markPairs(grid, index) {
-      Array.from(grid.children).forEach((node, i) => node.classList.toggle('ip-matched', i === index || i === cipher.grid.length - 1 - index));
+    function markPairs(grid) {
+      if (!play.pairs || selected == null) return;
+      const letter = cipher.normalize(encoded[selected]);
+      Array.from(grid.children).forEach((node, i) => {
+        node.classList.toggle('ip-matched', parts.some(part => state.grid[part][i] === letter));
+      });
     }
     function progressText() {
       const letters = positions.filter(i => state.answers[i]).length + ' / ' + positions.length + ' letters filled';
-      const cells = cipher.grid.filter((_,i) => state.grid[i]).length;
-      return letters + (play.progress && !play.autoGrid ? ' · ' + cells + ' / ' + cipher.grid.length + ' grid cells filled' : '');
+      const slots = parts.reduce((count, part) => count + state.grid[part].filter(Boolean).length, 0);
+      return letters + (play.progress ? ' · ' + slots + ' / ' + (cipher.cells.length * 2) + ' grid letters filled' : '');
     }
     function drawControls() {
       const controls = el('section', null, {class:'ip-controls', 'aria-label':'Puzzle controls'});
@@ -264,7 +271,7 @@ function installGame(root) {
         const end = typography(el('div', null, {class:'ip-end', 'data-celebrate':String(completion.animation)}), 'completion');
         end.append(el('h2', completion.title), el('p', completion.message));
         if (completion.image) end.append(image(completion.image));
-        if (completion.reveal) end.append(el('p', cipher.transform(settings.message, false), {class:'ip-reveal'}));
+        if (completion.reveal) end.append(el('p', cipher.transform(cipher.encrypted), {class:'ip-reveal'}));
         let link;
         try { link = new URL(completion.url); } catch {}
         if (completion.continue && link && ['https:', 'http:'].includes(link.protocol)) end.append(el('a', completion.continueLabel, {href:link.href, target:'_blank', rel:'noopener noreferrer'}));
@@ -272,32 +279,42 @@ function installGame(root) {
         controls.append(end);
         return;
       }
-      if (!play.autoGrid) {
-        const keyword = el('input', null, {id:'ip-keyword', autocomplete:'off'});
-        keyword.value = state.keyword;
-        keyword.addEventListener('input', () => { state.keyword = keyword.value; state.accepted = false; save(); });
-        const apply = () => {
-          state.accepted = normalizedKeyword(state.keyword) === cipher.keyword.join('');
-          status = state.accepted ? 'Keyword accepted.' : 'Try another keyword.';
-          if (state.accepted && play.seedKeyword) cipher.keyword.forEach((s,i) => { state.grid[i] = s; });
-          update('#ip-keyword');
-        };
-        keyword.addEventListener('keydown', e => { if (e.key === 'Enter') apply(); });
-        const label = el('label', 'Keyword ');
-        label.append(keyword);
-        controls.append(label, button('Check keyword', apply));
-      }
+      const keyword = el('input', null, {id:'ip-keyword', autocomplete:'off'});
+      keyword.value = state.keyword;
+      keyword.addEventListener('input', () => { state.keyword = keyword.value; save(); });
+      const checkKeyword = () => {
+        if (normalizedKeyword(state.keyword) !== cipher.keyword.join('')) {
+          status = 'Try another keyword.';
+        } else {
+          status = 'Keyword accepted.';
+          if (!state.accepted) {
+            state.accepted = true;
+            if (!state.revealedGrid) {
+              if (play.gridCompletion === 'full') fillGrid(...parts);
+              else if (play.gridCompletion === 'top') fillGrid('upper');
+              else cipher.keyword.forEach((letter, i) => { state.grid.upper[i] = letter; });
+            }
+            update('#ip-keyword');
+            return;
+          }
+        }
+        host.querySelector('.ip-status').textContent = status;
+        keyword.focus({preventScroll:true});
+      };
+      keyword.addEventListener('keydown', e => { if (e.key === 'Enter') checkKeyword(); });
+      const keywordLabel = el('label', 'Keyword ');
+      keywordLabel.append(keyword);
+      controls.append(keywordLabel, button('Check keyword', checkKeyword));
       const input = el('input', null, {id:'ip-answer', autocomplete:'off', placeholder:selected == null ? '' : encoded[selected]});
       input.disabled = selected == null;
-      input.value = state.answers[selected] || '';
+      input.value = cipher.display(state.answers[selected] || '');
       const apply = () => {
         if (selected == null) return;
-        if (!canDecode()) status = 'Enter the keyword first.';
+        if (!state.accepted) status = 'Enter the keyword first.';
         else if (fill(selected, input.value)) {
           status = '';
           const next = positions.find(i => i > selected && !state.answers[i]) ?? positions.find(i => !state.answers[i]);
           if (next != null) selected = next;
-          pair = cipher.normalize(encoded[selected]);
         } else status = 'Enter one letter from the puzzle alphabet.';
         update('#ip-answer');
         host.querySelector('#ip-answer')?.select();
@@ -308,6 +325,17 @@ function installGame(root) {
       label.append(input);
       controls.append(label, button('Apply letter', apply), button('Check answer', check));
       if (play.hints && state.used < enabledHints.length) controls.append(button('Next hint', useHint));
+      if (play.hints && play.revealGridHint) {
+        const hint = button('Reveal complete grid (hint)', () => {
+          if (!canRevealGrid()) return;
+          fillGrid(...parts);
+          state.revealedGrid = true;
+          status = 'Complete decoder revealed.';
+          update('#ip-answer');
+        }, {id:'ip-reveal-grid'});
+        hint.hidden = !canRevealGrid();
+        controls.append(hint);
+      }
       controls.append(button('Restart puzzle', restart));
       controls.append(el('p', progressText(), {class:'ip-progress'}));
       controls.append(el('p', status, {role:'status', class:'ip-status'}));

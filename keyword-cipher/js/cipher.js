@@ -33,19 +33,25 @@ function installCipher(root) {
     if (keyword.some(s => !active.has(s))) errors.push('The keyword contains characters outside the alphabet.');
     const keyed = unique([...keyword.filter(s => active.has(s)), ...alphabet]);
     let grid = keyed;
-    if (settings.manual && settings.manualOrder) {
+    if (!original && settings.manual && settings.manualOrder) {
       const manual = symbols(settings.manualOrder).filter(s => !/^\s+$/u.test(s)).map(normalize);
       if (manual.length !== keyed.length || new Set(manual).size !== keyed.length ||
           manual.some(s => !active.has(s)) || keyword.some((s, i) => manual[i] !== s)) {
         errors.push('Manual order must start with the unique keyword letters and include every alphabet letter once.');
       } else grid = manual;
-    } else if (settings.manual) errors.push('Enter the completed manual grid order.');
-    const mapping = new Map(grid.map((s, i) => [s, grid[grid.length - i - 1]]));
+    } else if (!original && settings.manual) errors.push('Enter the completed manual grid order.');
+    // Read the upper positions forward and the lower positions backward.
+    // Extended layouts reverse the active positions only, excluding padding.
+    const cells = grid.map((upper, i) => {
+      const opposite = grid.length - 1 - i;
+      return {upper, lower:grid[opposite], opposite};
+    });
+    const mapping = new Map(cells.map(({upper, lower}) => [upper, lower]));
+    const display = letter => original && letter === 'I' ? 'I/J' : letter;
     if (grid.some(s => mapping.get(mapping.get(s)) !== s)) errors.push('The mapping is not reversible.');
-    function transform(value, encrypt = true) {
+    function transform(value) {
       return symbols(value).map(s => {
-        const n = normalize(s);
-        const result = encrypt ? mapping.get(n) : active.has(n) ? n : undefined;
+        const result = mapping.get(normalize(s));
         if (!result) return s;
         const lower = result.toLowerCase();
         return s === s.toLowerCase() && s !== s.toUpperCase() && normalize(lower) === result ? lower : result;
@@ -56,7 +62,7 @@ function installCipher(root) {
     if (missing.length) warnings.push('Passed through unchanged: ' + missing.join(' '));
     const columns = original ? 5 : Math.max(1, Math.min(144, Math.trunc(settings.columns) || Math.ceil(Math.sqrt(grid.length))));
     const rows = original ? 5 : Math.max(Math.ceil(grid.length / columns), Math.min(144, Math.trunc(settings.rows) || 0));
-    return {alphabet, active, keyword, grid, mapping, warnings, errors, columns, rows, normalize, transform, encrypted: transform(message)};
+    return {alphabet, active, keyword, grid, cells, mapping, warnings, errors, columns, rows, normalize, display, transform, encrypted: transform(message)};
   }
   root.Cipher = {alphabets, symbols, build};
 }

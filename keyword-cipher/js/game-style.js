@@ -25,13 +25,14 @@ const gameCSS = `
 .ip-glyph.active{background:#ffe4a6;color:#382c1d;box-shadow:0 0 0 1px var(--accent)}
 .ip-glyph.decoded{color:#12654c;text-decoration:underline}
 .ip-grid{position:absolute;inset:6% 7%;display:grid;align-content:safe center;justify-content:safe center;overflow:auto;gap:var(--ip-cell-gap)}
-.ip-cell{min-height:var(--ip-cell-height);position:relative;display:grid;place-items:center;min-width:0;line-height:1}
-.ip-cell input,.ip-cell button{width:100%;height:100%;text-align:center;background:none;color:inherit;border:0;padding:0;min-width:0}
-.ip-cell.ip-keyword{box-shadow:inset 0 -3px var(--accent)}
+.ip-cell{min-height:var(--ip-cell-height);position:relative;display:grid;grid-template-rows:repeat(2,minmax(0,1fr));min-width:0;line-height:1}
+.ip-slot{width:100%;height:100%;text-align:center;background:none;color:inherit;border:0;padding:0;min-width:0}
+span.ip-slot{display:grid;place-items:center}
+.ip-slot[data-part=lower]{border-block-start:1px solid color-mix(in srgb,var(--accent),transparent 60%)}
+.ip-keyword .ip-slot[data-part=upper]{font-weight:900}
 .ip-cell.ip-matched{background:#ffdc85!important;color:#362b1e}
 .ip-inactive{background:#0002;border-radius:4px}
-.ip-coordinate,.ip-pair{position:absolute;font:10px/1 system-ui;pointer-events:none}
-.ip-coordinate{top:1px;left:2px}.ip-pair{bottom:1px;right:2px}
+.ip-coordinate{position:absolute;top:1px;left:2px;font:10px/1 system-ui;pointer-events:none}
 .ip-controls{display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:16px;background:#fffaf1;border-top:1px solid #ddd2be}
 .ip-controls input:not([type=range]){width:8ch;margin-inline-start:4px;padding:7px;border:1px solid #a89b86;border-radius:6px}
 .ip-controls #ip-answer{width:5ch}
@@ -58,8 +59,8 @@ const gameCSS = `
 @container (max-width:720px){
   .ip-stage .ip-type{font-size:clamp(10px,min(var(--ip-role-size),4cqw),34px)!important}
   .ip-grid{gap:min(var(--ip-cell-gap), .65cqw)}
-  .ip-cell{min-height:min(var(--ip-cell-height),max(12px,4.4cqw))}
-  .ip-coordinate,.ip-pair{font-size:clamp(5px,1.1cqw,10px)}
+  .ip-cell{min-height:max(38px,min(var(--ip-cell-height),8cqw))}
+  .ip-coordinate{font-size:clamp(5px,1.1cqw,10px)}
   .ip-stage .ip-message{font-size:clamp(9px,min(var(--ip-role-size),3.2cqw),23px)!important}
   .ip-instructions>div{font-size:clamp(8px,min(var(--ip-role-size),2.6cqw),17px)!important}
 }

@@ -13,9 +13,9 @@ const Projects = (() => {
     'Minimal Classroom':['#233858','#ffffff','#365ca0','#d0dded','plain']
   };
   const modes = {
-    junior:{autoGrid:true, pairs:true, replace:true, seedKeyword:false, progress:true, hints:true, autoHint:false},
-    detective:{autoGrid:false, pairs:true, replace:false, seedKeyword:true, progress:true, hints:true, autoHint:false},
-    master:{autoGrid:false, pairs:false, replace:false, seedKeyword:false, progress:false, hints:false, autoHint:false}
+    junior:{pairs:true, replace:true, progress:true, hints:true, autoHint:false},
+    detective:{pairs:true, replace:false, progress:true, hints:true, autoHint:false},
+    master:{pairs:false, replace:false, progress:false, hints:false, autoHint:false}
   };
   function layer(kind, name, x, y, w, h) {
     return {id:id(), kind, name, x, y, w, h, rotation:0, opacity:1, visible:true, locked:false, src:''};
@@ -39,7 +39,7 @@ const Projects = (() => {
       theme:'', ink:'#392d25', paper:'#f1e3c8', accent:'#795338', backgroundColor:'#493b32', pattern:'archive',
       background:'', fit:'cover', position:'center', opacity:1, animation:'none',
       layers:layout(), fonts:[], text:{x:9,y:13,w:82,h:75,rotation:0},
-      grid:{size:52,spacing:5,borderWidth:1,border:'#795338',background:'#f1e3c8',radius:7,keyword:true,coordinates:false,pairs:false},
+      grid:{size:52,spacing:5,borderWidth:1,border:'#795338',background:'#f1e3c8',radius:7,keyword:true,coordinates:false},
       type:Object.fromEntries(Object.keys(roles).map((role,i) => [role,{
         family:['Georgia','Courier New','Arial','Georgia','Arial','Arial','Georgia'][i],
         size:[34,23,21,17,14,16,20][i], weight:[700,700,700,400,600,400,400][i],
@@ -52,7 +52,7 @@ const Projects = (() => {
       title:demo ? 'The Mysterious Letter' : 'Secret Message', instructions:'',
       cipher:{message:demo ? 'Look under the red mitten.\nA silver bell marks the next clue.' : 'Your next clue is here.', keyword:demo ? 'PEAR' : 'CLUE',
         mode:'original', language:'English', custom:'', fold:false, columns:0, rows:0, manual:false, manualOrder:''},
-      design, play:{mode:'detective',...modes.detective},
+      design, play:{mode:'detective',...modes.detective, gridCompletion:demo ? 'full' : 'manual', revealGridHint:false},
       hints:[
         {id:id(),enabled:true,kind:'keyword',text:demo ? 'Think of a green fruit with a narrow neck.' : 'Look for the keyword in the clues.',value:'',image:''},
         {id:id(),enabled:true,kind:'grid',text:'One square in your decoder has been filled.',value:'',image:''},
@@ -133,6 +133,10 @@ const Projects = (() => {
     result.cipher.columns = Math.round(bound(result.cipher.columns,0,144));
     result.cipher.rows = Math.round(bound(result.cipher.rows,0,144));
     if (!Object.hasOwn(modes,result.play.mode)) result.play.mode = 'detective';
+    if (!['manual','top','full'].includes(source.play?.gridCompletion)) {
+      result.play.gridCompletion = source.play?.autoGrid === true ? 'full' :
+        source.play?.completeGridOnKeyword === true ? 'top' : 'manual';
+    }
     result.hints = Array.isArray(source.hints) ? source.hints.map(item => {
       const hint = shape({id:id(),enabled:true,kind:'text',text:'',value:'',image:''},item);
       hint.image = data(hint.image,'image');

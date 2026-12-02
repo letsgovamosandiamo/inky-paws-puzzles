@@ -11,7 +11,7 @@ function cipherExport(project, filename) {
       .ip-decoration{pointer-events:none}
       .ip-controls,.ip-end{overflow-wrap:anywhere}
       .ip-grid{max-inline-size:100%}
-      .ip-grid .ip-cell{min-height:0;aspect-ratio:var(--ip-cell-ratio)}
+      .ip-grid .ip-cell{min-height:max(46px,var(--ip-cell-height))}
       @media(max-width:759px),(max-height:479px){
         main{max-width:760px}
         .ip-stage{aspect-ratio:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem;padding:.75rem}
@@ -20,7 +20,7 @@ function cipherExport(project, filename) {
         .ip-stage .ip-type,.ip-stage .ip-instructions>div{font-size:max(16px,var(--ip-role-size))!important}
         .ip-stage .ip-message{position:relative;inset:auto!important;width:auto!important;height:auto!important;transform:none!important;padding:.6rem}
         .ip-grid{position:relative;inset:auto;margin:.5rem;padding:3px;max-height:20rem}
-        .ip-coordinate,.ip-pair{font-size:8px}
+        .ip-coordinate{font-size:8px}
       }
     `,
     source:installCipher.toString()+'\n'+installGame.toString()+'\n'+
